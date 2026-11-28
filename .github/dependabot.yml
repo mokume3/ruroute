@@ -1,0 +1,15 @@
+# npm は pnpm の v13 形式 lockfile を Dependabot が読めないため対象外 (dependabot/dependabot-core#16995)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
