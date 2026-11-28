@@ -20,7 +20,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26.13.1
-          cache: pnpm
           registry-url: https://registry.npmjs.org
 
       - name: Ensure npm supports Trusted Publishing
