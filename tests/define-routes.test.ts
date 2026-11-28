@@ -42,7 +42,7 @@ describe('defineRoutes', () => {
     expect(r['/items/[id]'].patch({ p: { id: 1 } })).toBe('/items/1')
     expect(r['/items/[id]'].head({ p: { id: 2 } })).toBe('/items/2')
     expect(r['/items/[id]'].options({ p: { id: 3 } })).toBe('/items/3')
-    expect(Object.keys(r['/items/[id]'])).toEqual(['patch', 'head', 'options'])
+    expect(Object.keys(r['/items/[id]'])).toStrictEqual(['patch', 'head', 'options'])
   })
 
   test('短縮形 p / q / h を正式名に揃える', () => {
@@ -58,9 +58,9 @@ describe('defineRoutes', () => {
   })
 
   test('定義したメソッドだけを持つ', () => {
-    expect(Object.keys(routes['/users']).sort()).toEqual(['get', 'post'])
-    expect(Object.keys(routes['/health'])).toEqual(['get'])
-    expect(Object.keys(routes['/delete-only'])).toEqual(['delete'])
+    expect(Object.keys(routes['/users']).sort()).toStrictEqual(['get', 'post'])
+    expect(Object.keys(routes['/health'])).toStrictEqual(['get'])
+    expect(Object.keys(routes['/delete-only'])).toStrictEqual(['delete'])
   })
 
   test('メソッドは定義した順に付く', () => {
@@ -69,7 +69,7 @@ describe('defineRoutes', () => {
         '/x': type.route({ delete: type.empty, get: type.empty }),
       },
     })
-    expect(Object.keys(r['/x'])).toEqual(['delete', 'get'])
+    expect(Object.keys(r['/x'])).toStrictEqual(['delete', 'get'])
   })
 
   test('baseUrl 未指定なら相対パス', () => {
@@ -88,7 +88,7 @@ describe('put メソッド', () => {
       },
     })
     expect(r['/items/[id]'].put({ p: { id: 1 }, q: { force: false } })).toBe('/items/1?force=false')
-    expect(Object.keys(r['/items/[id]'])).toEqual(['put'])
+    expect(Object.keys(r['/items/[id]'])).toStrictEqual(['put'])
   })
 })
 

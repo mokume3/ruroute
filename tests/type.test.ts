@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import * as type from '../src/type'
 
 test('type.empty は kind を持つ', () => {
-  expect(type.empty).toEqual({ kind: 'empty' })
+  expect(type.empty).toStrictEqual({ kind: 'empty' })
 })
 
 test('スキーマは実行時に同じ値を返す(型だけの情報)', () => {
@@ -25,5 +25,5 @@ test('type.route() は type.empty と同じ', () => {
 
 test('type.route(methods) はメソッド定義を保持する', () => {
   const methods = { get: type.empty, post: { query: { a: type.string } } }
-  expect(type.route(methods)).toEqual({ kind: 'route', methods })
+  expect(type.route(methods)).toStrictEqual({ kind: 'route', methods })
 })

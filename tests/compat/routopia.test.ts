@@ -60,7 +60,7 @@ const routes = defineRoutes({
 describe('routes', () => {
   // routes > 各エンドポイントに対応するオブジェクトが生成されること
   test('定義したパスごとにルートが生成される', () => {
-    expect(Object.keys(routes)).toEqual([
+    expect(Object.keys(routes)).toStrictEqual([
       '/methods',
       '/params/[param]',
       '/params/[param1]/[param2]',
@@ -75,7 +75,7 @@ describe('routes', () => {
 
   // routes > 各エンドポイントに対応するすべての HTTP メソッドが生成されること
   test('get / post / put / delete がすべて生成される', () => {
-    expect(Object.keys(routes['/methods'])).toEqual(['get', 'post', 'put', 'delete'])
+    expect(Object.keys(routes['/methods'])).toStrictEqual(['get', 'post', 'put', 'delete'])
     expect(routes['/methods'].get()).toBe('/methods')
     expect(routes['/methods'].post()).toBe('/methods')
     expect(routes['/methods'].put()).toBe('/methods')
