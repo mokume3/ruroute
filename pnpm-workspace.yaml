@@ -3,3 +3,7 @@ allowBuilds:
 
 lockfile:
   format: v13
+
+permissions:
+  tsdown:
+    skills: false
