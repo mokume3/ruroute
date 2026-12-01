@@ -147,18 +147,18 @@
 <body>
 <main>
   <h1>ruroute と routopia の比較</h1>
-  <p class="meta">計測日: 2026-11-06 / Node v26.13.0 / Darwin arm64 / routopia 1.2.3 / TypeScript 7.1.0-beta / vitest 5.1.0 / tsdown 0.23.5。詳しい説明は <code>docs/benchmark.md</code>。</p>
+  <p class="meta">計測日: 2026-12-01 / Node v26.13.1 / Darwin arm64 / routopia 1.2.4 / TypeScript 7.1.0-beta / vitest 5.1.2 / tsdown 0.23.7。詳しい説明は <code>docs/benchmark.md</code>。</p>
 
   <div class="tiles">
     <div class="tile">
       <div class="label">URL 生成の速さ(routopia 比)</div>
-      <div class="value">2.4〜5.8x</div>
+      <div class="value">2.6〜9.9x</div>
       <div class="sub">全 6 ケースで ruroute が速い</div>
     </div>
     <div class="tile">
       <div class="label">利用例のバンドル(gzip)</div>
       <div class="value">739 B</div>
-      <div class="sub">routopia は 821 B</div>
+      <div class="sub">routopia は 889 B</div>
     </div>
     <div class="tile">
       <div class="label">型チェック時間(負荷用コード)</div>
@@ -175,7 +175,8 @@
       <summary>表で見る</summary>
       <div class="table-wrap"><table id="perf-table"></table></div>
     </details>
-    <p class="note">2 回の計測の平均。計測日ごとに絶対値は揺れる(実行時コードが同じだった <code>5fb7375</code> でも、2026-11-01 の計測より ruroute が 1.2〜1.8 倍、routopia も 1.1〜1.5 倍の値になった)。前後比較は同じ日に続けて計測した値どうしで行っている。</p>
+    <p class="note">2 回の計測の平均。計測日ごとに絶対値は揺れる(実行時コードが同じだった <code>5fb7375</code> でも、2026-11-06 の計測では 2026-11-01 より ruroute が 1.2〜1.8 倍、routopia も 1.1〜1.5 倍の値になった)。前後比較は同じ日に続けて計測した値どうしで行っている。</p>
+    <p class="note">2026-11-06 の計測(routopia 1.2.3)では 2.38〜5.76x だった。倍率が上がった主な理由は routopia の 1.2.4 への更新で、同じ日に 1.2.3 に戻して計測すると、1.2.4 はルート定義以外で 0.59〜0.89 倍の速さだった。ruroute はパスパラメータ + hash が fast path で 1.37 倍になったほかは、ほぼ変わっていない。</p>
 
     <h3>ルートごとの関数の統合とクエリキーの for...in(変更前は <code>5fb7375</code>)</h3>
     <div class="table-wrap"><table id="diff-table"></table></div>
@@ -231,12 +232,12 @@
 
 <script>
   const PERF = [
-    { name: 'パラメータなし', ruroute: 39584424, routopia: 7512958 },
-    { name: 'パスパラメータ + hash', ruroute: 17554350, routopia: 3513784 },
-    { name: 'クエリ(配列を含む)', ruroute: 3868883, routopia: 1622365 },
-    { name: 'params + query + hash', ruroute: 2946208, routopia: 1183784 },
-    { name: '絶対 URL のキー', ruroute: 23906884, routopia: 4148944 },
-    { name: 'ルート定義(100 ルート)', ruroute: 124572, routopia: 30456 },
+    { name: 'パラメータなし', ruroute: 38277332, routopia: 4977893 },
+    { name: 'パスパラメータ + hash', ruroute: 24009877, routopia: 2691632 },
+    { name: 'クエリ(配列を含む)', ruroute: 3895628, routopia: 1487753 },
+    { name: 'params + query + hash', ruroute: 2897059, routopia: 1046803 },
+    { name: '絶対 URL のキー', ruroute: 24503365, routopia: 2483700 },
+    { name: 'ルート定義(100 ルート)', ruroute: 126625, routopia: 30948 },
   ]
   const DIFF = [
     { name: 'パラメータなし', before: 39478711, after: 39584424 },
@@ -247,8 +248,8 @@
     { name: 'ルート定義(100 ルート)', before: 103177, after: 124572 },
   ]
   const SIZE = [
-    { name: 'all exports', ruroute: { unminified: 3444, minified: 1355, gzip: 822, brotli: 721 }, routopia: { unminified: 2207, minified: 1729, gzip: 725, brotli: 638 } },
-    { name: 'usage', ruroute: { unminified: 2753, minified: 1222, gzip: 739, brotli: 659 }, routopia: { unminified: 2591, minified: 1975, gzip: 821, brotli: 725 } },
+    { name: 'all exports', ruroute: { unminified: 3444, minified: 1355, gzip: 822, brotli: 721 }, routopia: { unminified: 2398, minified: 1894, gzip: 791, brotli: 707 } },
+    { name: 'usage', ruroute: { unminified: 2753, minified: 1222, gzip: 739, brotli: 659 }, routopia: { unminified: 2782, minified: 2140, gzip: 889, brotli: 794 } },
   ]
   const TSC = [
     { name: '284872b(推論なし)', inst: 84070, time: '0.041 s', memory: '38 MB' },
