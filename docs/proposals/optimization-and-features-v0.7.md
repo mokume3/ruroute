@@ -221,6 +221,7 @@ for (const path in routes) {
 #### F5. キー内 `?` の型レベル禁止
 - `'/search?lang=ja'` に `query` を渡すと `?` が 2 つ付くバグを `ValidateRoutes` でコンパイル時に防ぐ（実行時 0 B）。
 - **注意**: `#` を一律禁止すると `'/#/users/[id]'` のような **SPA ハッシュルーターのキーを壊す**。禁止対象は **`?` のみ**（または `#` の後ろに `?` がある場合）に限定する。
+- **破壊的変更**: 固定クエリ付きのキー（`'/search?lang=ja'`）や `'/users/[id?]'` のように、実行時には動いていた定義も型エラーになる。changeset で型のみの破壊的変更として告知し、`query` への移行方法を示す。
 
 ---
 
@@ -267,7 +268,7 @@ for (const path in routes) {
 
 | フェーズ | 対象項目 | 進め方・確認条件 |
 |---|---|---|
-| **v0.8（非破壊）** | **P1 案 A**（Lazy `URLSearchParams`）<br>**F3**（`RouteMethod` / `RoutesByMethod`）<br>**F5**（キー内 `?` のみ型エラー） | P1 案 A は `pnpm size` と `pnpm bench` の交互計測でサイズ・速度の両面を確認してからマージ。 |
+| **v0.8（型のみ軽微な破壊的変更あり）** | **P1 案 A**（Lazy `URLSearchParams`）<br>**F3**（`RouteMethod` / `RoutesByMethod`）<br>**F5**（キー内 `?` のみ型エラー） | P1 案 A は `pnpm size` と `pnpm bench` の交互計測でサイズ・速度の両面を確認してからマージ。 |
 | **試作・調査** | **P2** 単独<br>**P3**（実装形状確定後に再計測）<br>**P5**（`tsc --generateTrace` 計測） | P2 は F2 の有無と合わせて判断。P5 は呼び出し側トレースで明確なボトルネックが出た場合のみ着手。 |
 | **v0.9（任意・DX）** | **F2**（`defineRoute`）<br>**F4**（`.pattern`）<br>**F10a**（`ruroute/pattern` の `toColonPattern`） | すべて非破壊・コアサイズほぼ増減なし。需要を見て個別に導入。 |
 | **v1.0（破壊的変更）** | **L1**（`type.empty` / `type.route` フラット化）<br>**F1**（`params` 共有、0 B 代替案と比較の上決定）<br>**F9**（可変長パラメータ `[...slug]` / `[[...slug]]`） | L1（−68 B）で確保したサイズ予算の範囲内で設計・計測し、`ruroute (usage)` 1,500 B 未満を維持する。 |

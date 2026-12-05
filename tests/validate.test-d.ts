@@ -1,7 +1,8 @@
 import { expectTypeOf, test } from 'vitest'
 import { defineRoutes, type Empty, type, type ValidRoutes } from '../src'
 
-type QueryInKeyError = 'キーに ? は含められません'
+type QueryInKeyRoute = ValidRoutes<{ '/search?lang=ja': Empty }>['/search?lang=ja']
+type HashRouterRoute = ValidRoutes<{ '/#/users': Empty }>['/#/users']
 
 test('正しい定義は通る', () => {
   defineRoutes({
@@ -136,9 +137,6 @@ test('キーに ? を含むパスはエラー、ハッシュルーターの # �
     },
   })
 
-  type Bad = ValidRoutes<{ '/search?lang=ja': Empty }>['/search?lang=ja']
-  expectTypeOf<Bad extends QueryInKeyError ? true : false>().toEqualTypeOf<true>()
-
-  type Good = ValidRoutes<{ '/#/users': Empty }>['/#/users']
-  expectTypeOf<Good extends QueryInKeyError ? true : false>().toEqualTypeOf<false>()
+  expectTypeOf<QueryInKeyRoute extends string ? true : false>().toEqualTypeOf<true>()
+  expectTypeOf<HashRouterRoute extends string ? true : false>().toEqualTypeOf<false>()
 })

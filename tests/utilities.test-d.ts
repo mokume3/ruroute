@@ -34,7 +34,6 @@ test('RouteMethod はパスに定義されたメソッドのユニオン', () =>
   expectTypeOf<RouteMethod<typeof routes, '/health'>>().toEqualTypeOf<'get'>()
   expectTypeOf<RouteMethod<typeof routes, '/users'>>().toEqualTypeOf<'get' | 'post'>()
   expectTypeOf<RouteMethod<typeof routes, '/users/[id]'>>().toEqualTypeOf<'delete'>()
-  // パスのユニオンでは共通のメソッドになり、RouteArgs と組み合わせて使える
   expectTypeOf<RouteMethod<typeof routes, '/health' | '/users'>>().toEqualTypeOf<'get'>()
   expectTypeOf<RouteMethod<typeof routes, '/health' | '/users/[id]'>>().toBeNever()
   expectTypeOf<RouteArgs<typeof routes, '/health' | '/users', RouteMethod<typeof routes, '/health' | '/users'>>>()
@@ -45,7 +44,9 @@ test('RouteMethod はパスに定義されたメソッドのユニオン', () =>
     path: P,
     method: M,
   ) => routes[path][method]
-  void getMethodFn
+  expectTypeOf(getMethodFn('/users', 'post')).toEqualTypeOf<(typeof routes)['/users']['post']>()
+  // @ts-expect-error パスに定義していないメソッド
+  getMethodFn('/users/[id]', 'get')
 })
 
 test('RoutesByMethod は指定メソッドを持つパスのユニオン', () => {
