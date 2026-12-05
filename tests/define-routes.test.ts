@@ -126,4 +126,22 @@ describe('絶対 URL のキー', () => {
     })
     expect(r['/items/[id]']({ p: { id: 1 } })).toBe('myapp://items/1')
   })
+
+  test('空クエリと 1 キー配列クエリ', () => {
+    const r = defineRoutes({
+      routes: {
+        '/search': type.route({
+          get: {
+            query: {
+              page: type.optional(type.number),
+              tag: type.optional(type.array(type.string)),
+            },
+          },
+        }),
+      },
+    })
+    expect(r['/search']({ q: {} })).toBe('/search')
+    expect(r['/search']({ q: { page: undefined, tag: [] } })).toBe('/search')
+    expect(r['/search']({ q: { tag: ['b', 'a'] } })).toBe('/search?tag=b&tag=a')
+  })
 })

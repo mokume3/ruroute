@@ -98,6 +98,21 @@ describe('compileUrl: query', () => {
   test('出力するクエリがなければ ? を付けない', () => {
     expect(compileUrl(undefined, '/users')(undefined, {})).toBe('/users')
     expect(compileUrl(undefined, '/users')(undefined, { a: undefined })).toBe('/users')
+    expect(compileUrl(undefined, '/users')(undefined, { tag: [] })).toBe('/users')
+  })
+
+  test('1 キーだけの配列でも要素の順を保つ', () => {
+    expect(compileUrl(undefined, '/x')(undefined, { tag: ['b', 'a'] })).toBe('/x?tag=b&tag=a')
+  })
+
+  test('最初の有効キーが配列で、2 つ目がスカラーでもキー順に並ぶ', () => {
+    expect(compileUrl(undefined, '/x')(undefined, { tag: ['b', 'a'], active: true })).toBe('/x?active=true&tag=b&tag=a')
+  })
+
+  test('空配列や undefined が混ざっても正しく出力する', () => {
+    expect(compileUrl(undefined, '/x')(undefined, { a: [], b: 1 })).toBe('/x?b=1')
+    expect(compileUrl(undefined, '/x')(undefined, { b: 1, a: [] })).toBe('/x?b=1')
+    expect(compileUrl(undefined, '/x')(undefined, { a: undefined, b: 2, c: undefined })).toBe('/x?b=2')
   })
 
   test('null は検証せず "null" として出力する', () => {

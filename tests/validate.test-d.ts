@@ -1,5 +1,7 @@
-import { test } from 'vitest'
-import { defineRoutes, type } from '../src'
+import { expectTypeOf, test } from 'vitest'
+import { defineRoutes, type Empty, type, type ValidRoutes } from '../src'
+
+type QueryInKeyError = 'キーに ? は含められません'
 
 test('正しい定義は通る', () => {
   defineRoutes({
@@ -94,4 +96,49 @@ test('複数メソッド・複数パラメータ・空の params', () => {
       '/a': type.route({ get: { params: {} } }),
     },
   })
+})
+
+test('キーに ? を含むパスはエラー、ハッシュルーターの # は許可する', () => {
+  defineRoutes({
+    routes: {
+      '/#/users/[id]': type.route({ get: { params: { id: type.number } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error キーに ? は含められない
+      '/search?lang=ja': type.empty,
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 絶対 URL でもキーに ? は含められない
+      'https://example.com/search?a=1': type.empty,
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error パラメータ付きでもキーに ? は含められない
+      '/users/[id]?tab=1': type.route({ get: { params: { id: type.number } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 省略可能パラメータ風の ? もキーに含められない
+      '/users/[id?]': type.route({ get: { params: { 'id?': type.number } } }),
+    },
+  })
+  defineRoutes({
+    baseUrl: 'https://api.example.com',
+    routes: {
+      // @ts-expect-error baseUrl 指定時でもキーに ? は含められない
+      '/search?lang=ja': type.empty,
+    },
+  })
+
+  type Bad = ValidRoutes<{ '/search?lang=ja': Empty }>['/search?lang=ja']
+  expectTypeOf<Bad extends QueryInKeyError ? true : false>().toEqualTypeOf<true>()
+
+  type Good = ValidRoutes<{ '/#/users': Empty }>['/#/users']
+  expectTypeOf<Good extends QueryInKeyError ? true : false>().toEqualTypeOf<false>()
 })

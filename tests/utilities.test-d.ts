@@ -4,9 +4,11 @@ import {
   type RouteArgs,
   type RouteDef,
   type RouteHash,
+  type RouteMethod,
   type RouteParams,
   type RoutePath,
   type RouteQuery,
+  type RoutesByMethod,
   type RouteUrl,
   type,
   type ValidRoutes,
@@ -26,6 +28,34 @@ const routes = defineRoutes({
 
 test('RoutePath はパスのユニオン', () => {
   expectTypeOf<RoutePath<typeof routes>>().toEqualTypeOf<'/health' | '/users' | '/search' | '/users/[id]'>()
+})
+
+test('RouteMethod はパスに定義されたメソッドのユニオン', () => {
+  expectTypeOf<RouteMethod<typeof routes, '/health'>>().toEqualTypeOf<'get'>()
+  expectTypeOf<RouteMethod<typeof routes, '/users'>>().toEqualTypeOf<'get' | 'post'>()
+  expectTypeOf<RouteMethod<typeof routes, '/users/[id]'>>().toEqualTypeOf<'delete'>()
+  // パスのユニオンでは共通のメソッドになり、RouteArgs と組み合わせて使える
+  expectTypeOf<RouteMethod<typeof routes, '/health' | '/users'>>().toEqualTypeOf<'get'>()
+  expectTypeOf<RouteMethod<typeof routes, '/health' | '/users/[id]'>>().toBeNever()
+  expectTypeOf<RouteArgs<typeof routes, '/health' | '/users', RouteMethod<typeof routes, '/health' | '/users'>>>()
+  // @ts-expect-error 定義していないパス
+  expectTypeOf<RouteMethod<typeof routes, '/nope'>>()
+
+  const getMethodFn = <P extends RoutePath<typeof routes>, M extends RouteMethod<typeof routes, P>>(
+    path: P,
+    method: M,
+  ) => routes[path][method]
+  void getMethodFn
+})
+
+test('RoutesByMethod は指定メソッドを持つパスのユニオン', () => {
+  expectTypeOf<RoutesByMethod<typeof routes, 'get'>>().toEqualTypeOf<'/health' | '/users' | '/search'>()
+  expectTypeOf<RoutesByMethod<typeof routes, 'post'>>().toEqualTypeOf<'/users'>()
+  expectTypeOf<RoutesByMethod<typeof routes, 'delete'>>().toEqualTypeOf<'/users/[id]'>()
+  expectTypeOf<RoutesByMethod<typeof routes, 'post' | 'delete'>>().toEqualTypeOf<'/users' | '/users/[id]'>()
+  expectTypeOf<RoutesByMethod<typeof routes, 'patch'>>().toBeNever()
+  // @ts-expect-error 未対応メソッド
+  expectTypeOf<RoutesByMethod<typeof routes, 'trace'>>()
 })
 
 test('RouteArgs は呼び出し引数の型', () => {

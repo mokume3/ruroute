@@ -419,6 +419,8 @@ routes['/users']({ query: { page: 2 } })
 ### Type Utilities
 
 - `RoutePath<T>`: ルートのパスのユニオン
+- `RouteMethod<T, P>`: パス `P` で定義された HTTP メソッドのユニオン。パスのユニオンを渡した場合は共通するメソッド
+- `RoutesByMethod<T, M>`: 指定したメソッド `M` を持つパスのユニオン
 - `RouteArgs<T, P, M>`: パス `P`・メソッド `M` の呼び出し引数の型。引数のないメソッドでは `never`
 - `RouteParams<T, P, M>` / `RouteQuery<T, P, M>` / `RouteHash<T, P, M>`: `params` / `query` / `hash` に渡す値の型。省略できる場合でも `undefined` は含まない。その部分を定義していないメソッドでは `never`
 - `RouteUrl<T, P, M>`: 返り値の URL の型。query や hash を持つメソッドでは、どの呼び出しの返り値も代入できる型になる
@@ -456,6 +458,7 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 - `get` / `post` / `put` / `patch` / `delete` / `head` / `options` 以外のメソッド(`trace` など)
 - テスト用の `mock` メソッド
 - URL のパースと、実行時の値の検証
+- キーに `?` を含めること(クエリは `query` に定義する)
 - キーに IPv6 リテラルのホストを書くこと(`http://[::1]/…`)。baseUrl に書けば動く
 
 可変長パスパラメータやテスト用の `mock` が必要なら、[routopia](https://github.com/yKicchan/routopia) の方が合っている。
