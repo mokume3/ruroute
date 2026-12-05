@@ -22,6 +22,7 @@ export default defineConfig({
         if (id === './type' && importer?.endsWith('/src/index.ts')) {
           return { id: './type.mjs', external: true }
         }
+        return undefined
       },
     },
   ],
