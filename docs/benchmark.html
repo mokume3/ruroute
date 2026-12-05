@@ -147,12 +147,12 @@
 <body>
 <main>
   <h1>ruroute と routopia の比較</h1>
-  <p class="meta">計測日: 2026-12-01 / Node v26.13.1 / Darwin arm64 / routopia 1.2.4 / TypeScript 7.1.0-beta / vitest 5.1.2 / tsdown 0.23.7。詳しい説明は <code>docs/benchmark.md</code>。</p>
+  <p class="meta">計測日: 2026-12-05 / Node v26.14.0 / Darwin arm64 / routopia 1.2.4 / TypeScript 7.1.1-rc / vitest 5.1.2 / tsdown 0.23.8。詳しい説明は <code>docs/benchmark.md</code>。</p>
 
   <div class="tiles">
     <div class="tile">
       <div class="label">URL 生成の速さ(routopia 比)</div>
-      <div class="value">2.6〜9.9x</div>
+      <div class="value">2.7〜10.0x</div>
       <div class="sub">全 6 ケースで ruroute が速い</div>
     </div>
     <div class="tile">
@@ -162,8 +162,8 @@
     </div>
     <div class="tile">
       <div class="label">型チェック時間(負荷用コード)</div>
-      <div class="value">0.070 s</div>
-      <div class="sub">TypeScript 7.1.0-beta。最初の実装は 0.21 s</div>
+      <div class="value">0.049 s</div>
+      <div class="sub">TypeScript 7.1.1-rc。最初の実装は 0.21 s</div>
     </div>
   </div>
 
@@ -232,12 +232,12 @@
 
 <script>
   const PERF = [
-    { name: 'パラメータなし', ruroute: 38277332, routopia: 4977893 },
-    { name: 'パスパラメータ + hash', ruroute: 24009877, routopia: 2691632 },
-    { name: 'クエリ(配列を含む)', ruroute: 3895628, routopia: 1487753 },
-    { name: 'params + query + hash', ruroute: 2897059, routopia: 1046803 },
-    { name: '絶対 URL のキー', ruroute: 24503365, routopia: 2483700 },
-    { name: 'ルート定義(100 ルート)', ruroute: 126625, routopia: 30948 },
+    { name: 'パラメータなし', ruroute: 44484947, routopia: 4874565 },
+    { name: 'パスパラメータ + hash', ruroute: 23941254, routopia: 2645497 },
+    { name: 'クエリ(配列を含む)', ruroute: 3866881, routopia: 1458538 },
+    { name: 'params + query + hash', ruroute: 2902486, routopia: 1039928 },
+    { name: '絶対 URL のキー', ruroute: 24407370, routopia: 2447750 },
+    { name: 'ルート定義(100 ルート)', ruroute: 122605, routopia: 30221 },
   ]
   const DIFF = [
     { name: 'パラメータなし', before: 39478711, after: 39584424 },
@@ -330,7 +330,9 @@
   // 性能: 速度比の横棒(1 系列なので凡例なし)
   {
     const box = document.getElementById('perf-chart')
-    const max = 6
+    const tickStep = 2
+    const maxRatio = Math.max(...PERF.map((d) => d.ruroute / d.routopia))
+    const max = Math.ceil(maxRatio / tickStep) * tickStep
     PERF.forEach((d, i) => {
       const ratio = d.ruroute / d.routopia
       const row = el('div', 'row')
@@ -350,7 +352,8 @@
       box.append(row)
     })
     box.style.paddingTop = '18px'
-    axis(box, max, [0, 1, 2, 3, 4, 5, 6], (v) => `${v}x`)
+    const ticks = Array.from({ length: max / tickStep + 1 }, (_, index) => index * tickStep)
+    axis(box, max, ticks, (v) => `${v}x`)
     table(
       'perf-table',
       ['ケース', 'ruroute (ops/s)', 'routopia (ops/s)', '比'],

@@ -463,16 +463,16 @@ If you need catch-all path params or a `mock` method for tests, [routopia](https
 
 ## 📊 Benchmark
 
-Compared with [routopia](https://github.com/yKicchan/routopia) 1.2.4 (measured on 2026-12-01). See [docs/benchmark.md](./docs/benchmark.md) (in Japanese) for the method and details.
+Compared with [routopia](https://github.com/yKicchan/routopia) 1.2.4 (measured on 2026-12-05). See [docs/benchmark.md](./docs/benchmark.md) (in Japanese) for the method and details.
 
 | Case | ruroute / routopia |
 |---|---:|
-| No parameters | 7.69x |
-| Path params + hash | 8.92x |
-| Query (with arrays) | 2.62x |
-| params + query + hash | 2.77x |
-| Absolute URL keys | 9.87x |
-| Route definition (100 routes) | 4.09x |
+| No parameters | 9.13x |
+| Path params + hash | 9.05x |
+| Query (with arrays) | 2.65x |
+| params + query + hash | 2.79x |
+| Absolute URL keys | 9.97x |
+| Route definition (100 routes) | 4.06x |
 
 | Bundle (define 3 routes and call them 4 times) | minified | gzip | brotli |
 |---|---:|---:|---:|
