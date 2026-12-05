@@ -5,6 +5,7 @@ export default defineConfig({
   dts: {
     generator: 'tsgo',
   },
+  deps: { onlyBundle: [], onlyImport: [] },
   exports: true,
   platform: 'neutral',
   fixedExtension: true,
