@@ -462,21 +462,21 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 
 ## 📊 Benchmark
 
-[routopia](https://github.com/yKicchan/routopia) 1.2.3 との比較(2026-11-06 計測)。計測方法と詳細は [docs/benchmark.md](./docs/benchmark.md) を参照。
+[routopia](https://github.com/yKicchan/routopia) 1.2.4 との比較(2026-12-05 計測)。計測方法と詳細は [docs/benchmark.md](./docs/benchmark.md) を参照。
 
 | ケース | ruroute / routopia |
 |---|---:|
-| パラメータなし | 5.27x |
-| パスパラメータ + hash | 5.00x |
-| クエリ(配列を含む) | 2.38x |
-| params + query + hash | 2.49x |
-| 絶対 URL のキー | 5.76x |
-| ルート定義(100 ルート) | 4.09x |
+| パラメータなし | 9.13x |
+| パスパラメータ + hash | 9.05x |
+| クエリ(配列を含む) | 2.65x |
+| params + query + hash | 2.79x |
+| 絶対 URL のキー | 9.97x |
+| ルート定義(100 ルート) | 4.06x |
 
 | バンドル(3ルートを定義して4回呼び出す) | minified | gzip | brotli |
 |---|---:|---:|---:|
 | ruroute | 1,222 B | 739 B | 659 B |
-| routopia | 1,975 B | 821 B | 725 B |
+| routopia | 2,140 B | 889 B | 794 B |
 
 ## 📝 License
 

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -36,15 +36,22 @@
       "nursery": {
         "noArrayDelete": "error",
         "noArrayMethodsOnArguments": "error",
+        "noArrayReduce": "error",
         "noAsyncPromiseFinally": "error",
+        "noCollectionBracketAccess": "error",
         "noConfusingArraySplice": "error",
         "noConstantComparisons": "error",
+        "noDuplicateExports": "error",
+        "noDuplicateIfBranches": "error",
         "noDuplicateTypeConstituents": "error",
         "noErasingOperation": "error",
         "noExpectToHaveBeenCalledOnce": "error",
         "noImmediateMutation": "error",
         "noMisusedSpread": "error",
+        "noMixedReturns": "error",
+        "noMutableExports": "error",
         "noNegatedArrayPredicate": "error",
+        "noNegatedComparison": "error",
         "noNewArray": "error",
         "noNumberArgumentOutOfRange": "error",
         "noRedundantTypeConstituents": "error",
@@ -57,15 +64,20 @@
         "noUselessDefaultAssignment": "error",
         "noUselessFallbackInSpread": "error",
         "noUselessNestedTernary": "error",
+        "noUselessReExportAll": "error",
         "noUselessSetConstruction": "error",
         "noUselessSpread": "error",
+        "useConsistentExistenceIndexCheck": "error",
         "useConsistentTupleLabels": "error",
+        "useElseIf": "error",
         "useExpectEqualityMatcher": "error",
         "useExpectToHaveLength": "error",
         "useExpectToStrictEqual": "error",
         "useGlobalRegexInMatchAll": "error",
         "useGlobalRegexInReplaceAll": "error",
-        "usePackageJsonValidLicense": "error"
+        "useNegativeIndex": "error",
+        "usePackageJsonValidLicense": "error",
+        "useSetMethods": "error"
       }
     },
     "domains": { "test": "recommended" }

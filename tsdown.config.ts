@@ -5,6 +5,7 @@ export default defineConfig({
   dts: {
     generator: 'tsgo',
   },
+  deps: { onlyBundle: [], onlyImport: [] },
   exports: true,
   platform: 'neutral',
   fixedExtension: true,
@@ -22,6 +23,7 @@ export default defineConfig({
         if (id === './type' && importer?.endsWith('/src/index.ts')) {
           return { id: './type.mjs', external: true }
         }
+        return undefined
       },
     },
   ],
