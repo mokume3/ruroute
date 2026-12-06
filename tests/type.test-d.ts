@@ -41,6 +41,8 @@ test('組み合わせの制約', () => {
 test('置ける位置の制約', () => {
   // @ts-expect-error params に boolean
   type.route({ get: { params: { id: type.boolean } } })
+  // @ts-expect-error params に optional
+  type.route({ get: { params: { id: type.optional(type.string) } } })
   // @ts-expect-error params に optional(boolean)
   type.route({ get: { params: { id: type.optional(type.boolean) } } })
   // @ts-expect-error params に array(boolean)
@@ -72,4 +74,5 @@ test('置ける位置の制約', () => {
     },
     post: type.empty,
   })
+  type.route({ get: { params: { rest: type.array(type.string), slug: type.optional(type.array(type.number)) } } })
 })

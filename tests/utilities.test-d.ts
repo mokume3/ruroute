@@ -218,10 +218,14 @@ test('RouteParams は [[...x]] のキーを省略可能にする', () => {
     routes: {
       '/docs/[[...slug]]': type.route({ get: { params: { slug: type.array(type.string) } } }),
       '/files/[...path]': type.route({ get: { params: { path: type.array(type.number) } } }),
+      '/opt/[[...slug]]': type.route({ get: { params: { slug: type.optional(type.array(type.string)) } } }),
     },
   })
   expectTypeOf<RouteParams<typeof variadic, '/docs/[[...slug]]', 'get'>>().toEqualTypeOf<{
     slug?: readonly string[]
+  }>()
+  expectTypeOf<RouteParams<typeof variadic, '/opt/[[...slug]]', 'get'>>().toEqualTypeOf<{
+    slug?: readonly string[] | undefined
   }>()
   expectTypeOf<RouteParams<typeof variadic, '/files/[...path]', 'get'>>().toEqualTypeOf<{
     path: readonly number[]

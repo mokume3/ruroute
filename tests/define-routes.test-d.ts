@@ -380,6 +380,10 @@ describe('可変長パラメータの引数', () => {
         get: { params: { path: type.array(type.union([type.string, type.number])) } },
       }),
       '/a/[id]/[[...rest]]': type.route({ get: { params: { id: type.number, rest: type.array(type.string) } } }),
+      '/search/[[...slug]]': type.route({
+        get: { params: { slug: type.array(type.string) }, query: { keyword: type.string } },
+      }),
+      '/opt/[[...slug]]': type.route({ get: { params: { slug: type.optional(type.array(type.string)) } } }),
     },
   })
 
@@ -408,5 +412,23 @@ describe('可変長パラメータの引数', () => {
     variadic['/a/[id]/[[...rest]]']({ p: { rest: ['x'] } })
     // @ts-expect-error params ごと省略できない
     variadic['/a/[id]/[[...rest]]']()
+  })
+
+  test('[[...x]] に必須の query があれば params は省略でき、query は省略できない', () => {
+    variadic['/search/[[...slug]]']({ q: { keyword: 'a' } })
+    variadic['/search/[[...slug]]']({ p: { slug: ['x'] }, q: { keyword: 'a' } })
+    // @ts-expect-error query は必須
+    variadic['/search/[[...slug]]']({ p: { slug: ['x'] } })
+    // @ts-expect-error 引数を省略できない
+    variadic['/search/[[...slug]]']()
+  })
+
+  test('optional(array) で定義した [[...x]] も省略できる', () => {
+    variadic['/opt/[[...slug]]']()
+    variadic['/opt/[[...slug]]']({ p: {} })
+    variadic['/opt/[[...slug]]']({ p: { slug: undefined } })
+    variadic['/opt/[[...slug]]']({ p: { slug: ['a'] } })
+    // @ts-expect-error 配列でない値
+    variadic['/opt/[[...slug]]']({ p: { slug: 'a' } })
   })
 })

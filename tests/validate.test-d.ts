@@ -4,6 +4,7 @@ import { defineRoutes, type Empty, type, type ValidRoutes } from '../src'
 type QueryInKeyRoute = ValidRoutes<{ '/search?lang=ja': Empty }>['/search?lang=ja']
 type HashRouterRoute = ValidRoutes<{ '/#/users': Empty }>['/#/users']
 type MisplacedVariadicRoute = ValidRoutes<{ '/a-[...p]': Empty }>['/a-[...p]']
+type UnnamedVariadicRoute = ValidRoutes<{ '/[...]': Empty }>['/[...]']
 
 test('正しい定義は通る', () => {
   defineRoutes({
@@ -179,6 +180,18 @@ test('可変長パラメータの定義', () => {
   })
   defineRoutes({
     routes: {
+      // @ts-expect-error [[...x]] に配列でないスキーマ
+      '/d/[[...slug]]': type.route({ get: { params: { slug: type.string } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error [[...x]] に配列でない optional
+      '/d/[[...slug]]': type.route({ get: { params: { slug: type.optional(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
       // @ts-expect-error [...x] は必須なので optional は不可
       '/f/[...p]': type.route({ get: { params: { p: type.optional(type.array(type.string)) } } }),
     },
@@ -208,7 +221,23 @@ test('可変長パラメータの定義', () => {
     },
   })
 
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 名前のない可変長
+      '/[...]': type.route({ get: { params: { '': type.array(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 名前のない省略可能な可変長
+      '/[[...]]': type.route({ get: { params: { '': type.array(type.string) } } }),
+    },
+  })
+
   expectTypeOf<
     MisplacedVariadicRoute extends '可変長パラメータは / の直後に置いてください' ? true : false
+  >().toEqualTypeOf<true>()
+  expectTypeOf<
+    UnnamedVariadicRoute extends '可変長パラメータには名前を付けてください' ? true : false
   >().toEqualTypeOf<true>()
 })

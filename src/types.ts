@@ -22,7 +22,7 @@ export interface Empty {
 
 export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
 
-type ParamsDef = Record<string, Schema<ParamValue | readonly ParamValue[] | undefined>>
+type ParamsDef = Record<string, Schema<ParamValue> | Schema<readonly ParamValue[] | undefined>>
 type QueryDef = Record<string, Schema<QueryValue>>
 type HashDef = Schema<ParamValue | undefined>
 
@@ -71,22 +71,19 @@ type Alias<Long extends string, Short extends string, V, Required extends boolea
   : ({ [K in Long]?: V } & { [K in Short]?: never }) | ({ [K in Short]?: V } & { [K in Long]?: never })
 
 /** The params argument type whose Optional keys can be omitted. */
-type PartialParamsArgs<Ps extends ParamsDef, Optional> = Simplify<
+type PartialParamsArgs<Ps, Optional> = Simplify<
   { [K in keyof Ps as K extends Optional ? never : K]: Infer<Ps[K]> } & {
     [K in keyof Ps as K extends Optional ? K : never]?: Infer<Ps[K]>
   }
 >
 
 /** Keys of [[...x]] segments in path P can be omitted, and so can params when all of its keys can. */
-type ParamsPart<D, P extends string> = D extends { readonly params: infer Ps extends ParamsDef }
+type ParamsPart<D, P extends string> = D extends { readonly params: infer Ps }
   ? [OptionalParams<P>] extends [never]
     ? Alias<'params', 'p', { [K in keyof Ps]: Infer<Ps[K]> }, true>
-    : Alias<
-        'params',
-        'p',
-        PartialParamsArgs<Ps, OptionalParams<P>>,
-        HasRequiredKey<PartialParamsArgs<Ps, OptionalParams<P>>>
-      >
+    : PartialParamsArgs<Ps, OptionalParams<P>> extends infer Args
+      ? Alias<'params', 'p', Args, HasRequiredKey<Args>>
+      : never
   : unknown
 
 /** The query definition's argument type. */
@@ -158,17 +155,14 @@ type EncodedParam<S> =
   Infer<S> extends infer V ? (V extends string ? string : V extends number ? number : never) : never
 
 /** [...x] and [[...x]] take the preceding / with them: '' when empty, otherwise '/a/b'. */
-type ReplacePathParams<P extends string, D> =
-  FirstParam<P> extends infer Param extends PathParam
-    ? [Param] extends [never]
-      ? P
-      : D extends { readonly params: infer Ps extends ParamsDef }
-        ? Param['name'] extends keyof Ps
-          ? Param['kind'] extends 'normal'
-            ? `${Param['before']}${EncodedParam<Ps[Param['name']]>}${ReplacePathParams<Param['after'], D>}`
-            : `${Param['before'] extends `${infer Head}/` ? Head : Param['before']}${'' | `/${string}`}${ReplacePathParams<Param['after'], D>}`
-          : never
-        : never
+type ReplacePathParams<P extends string, D, Param extends PathParam = FirstParam<P>> = [Param] extends [never]
+  ? P
+  : D extends { readonly params: infer Ps }
+    ? Param['name'] extends keyof Ps
+      ? Param['kind'] extends 'normal'
+        ? `${Param['before']}${EncodedParam<Ps[Param['name']]>}${ReplacePathParams<Param['after'], D>}`
+        : `${Param['before'] extends `${infer Head}/` ? Head : Param['before']}${'' | `/${string}`}${ReplacePathParams<Param['after'], D>}`
+      : never
     : never
 
 /** Whether to drop the trailing / of B is decided by the key before substitution, as at runtime. */
@@ -345,18 +339,17 @@ type PathParamList<P extends string> =
 /** '/users/[id]/files/[[...rest]]' → 'id' | 'rest' */
 type PathParams<P extends string> = PathParamList<P>['name']
 
-type VariadicParam = PathParam<string, string, 'variadic' | 'optional'>
+/** The [...x] and [[...x]] segments of P. */
+type VariadicParamList<P extends string> = Extract<PathParamList<P>, PathParam<string, string, 'variadic' | 'optional'>>
 
 /** Names of [...x] and [[...x]]. */
-type VariadicParams<P extends string> = Extract<PathParamList<P>, VariadicParam>['name']
+type VariadicParams<P extends string> = VariadicParamList<P>['name']
 
 /** Names of [[...x]]. */
 type OptionalParams<P extends string> = Extract<PathParamList<P>, PathParam<string, string, 'optional'>>['name']
 
 /** True when a [...x] or [[...x]] does not directly follow /. */
-type HasMisplacedVariadic<P extends string> = [
-  Exclude<Extract<PathParamList<P>, VariadicParam>['before'], `${string}/`>,
-] extends [never]
+type HasMisplacedVariadic<P extends string> = [Exclude<VariadicParamList<P>['before'], `${string}/`>] extends [never]
   ? false
   : true
 
@@ -393,14 +386,19 @@ type QueryInKeyError = 'キーに ? は含められません'
 /** Error message for a [...x] or [[...x]] that does not directly follow /. */
 type VariadicKeyError = '可変長パラメータは / の直後に置いてください'
 
-/** Checks that paths and params keys match, and rejects ? and misplaced variadic params in keys. Mismatches cause type errors. */
+/** Error message for a [...] or [[...]] without a name, which the runtime does not treat as variadic. */
+type VariadicNameError = '可変長パラメータには名前を付けてください'
+
+/** Checks that paths and params keys match, and rejects ? and misplaced or unnamed variadic params in keys. Mismatches cause type errors. */
 type ValidateRoutes<R> = {
   [P in keyof R]: P extends string
     ? P extends `${string}?${string}`
       ? QueryInKeyError
       : HasMisplacedVariadic<P> extends true
         ? VariadicKeyError
-        : ValidateRoute<P, R[P]>
+        : '' extends VariadicParams<P>
+          ? VariadicNameError
+          : ValidateRoute<P, R[P]>
     : never
 }
 
