@@ -183,6 +183,7 @@ defineRoutes({
 - `[[...slug]]` は `type.optional(type.array(...))` でも定義できる。`params` のキーがすべて省略可能なら、`params` 自体も省略できる
 - 可変長は `/` の直後にだけ書ける。`'/a-[...p]'` のようなキーは型エラーになる
 - `[...slug]` に空配列を渡してもエラーにはならない(実行時の検証はしない)
+- baseUrl がなく URL 全体が空になる場合(`'/[[...slug]]'` を省略したときなど)は `'/'` になる
 
 ```ts
 const routes = defineRoutes({
@@ -191,7 +192,7 @@ const routes = defineRoutes({
       get: { params: { slug: type.array(type.string) } },
     }),
     '/files/[...path]': type.route({
-      get: { params: { path: type.array(type.string) } },
+      get: { params: { path: type.array(type.union([type.string, type.number])) } },
     }),
   },
 })
@@ -200,6 +201,9 @@ routes['/docs/[[...slug]]']({ params: { slug: ['a', 'b c'] } })
 // => '/docs/a/b%20c'
 
 routes['/docs/[[...slug]]']({ params: { slug: [] } })
+// => '/docs'
+
+routes['/docs/[[...slug]]']()
 // => '/docs'
 
 routes['/files/[...path]']({ params: { path: ['a/b', 1] } })
@@ -303,9 +307,11 @@ routes['/faq']()
 | `type.literal([...])` | 値のユニオン | ✅ | ✅ | ✅ |
 | `type.union([...])` | 要素の型のユニオン | ✅ | ✅ | ✅ |
 | `type.custom<T>()` | `T` | ✅ | ✅ | ✅ |
-| `type.array(T)` | `readonly T[]` | – | ✅ | – |
-| `type.optional(T)` | `T \| undefined`(キーを省略できる) | – | ✅ | ✅ |
+| `type.array(T)` | `readonly T[]` | ✅¹ | ✅ | – |
+| `type.optional(T)` | `T \| undefined`(キーを省略できる) | ✅² | ✅ | ✅ |
 
+- ¹ params では可変長パスパラメータ(`[...x]` / `[[...x]]`)にだけ使える。`T` は `string | number` の部分型
+- ² params では `[[...x]]` の `type.optional(type.array(...))` にだけ使える
 - `type.custom<T>()` では、ブランド型や既存のユニオン型をそのまま使える。`T` は params / hash では `string | number`、query では `string | number | boolean` の部分型にする
 - 実行時に値は検証しない。`type.*` は型のための目印で、実行時はすべて同じ空オブジェクトになる
 

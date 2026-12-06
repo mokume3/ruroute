@@ -206,7 +206,7 @@ for (const path in routes) {
 | F7 | 環境別 `baseUrl` の共有パターン（ドキュメント化） | ドキュメント | **0 B** | なし | 低 |
 | F8 | パスパラメータの安全リテラル型を返り値に反映 | 型のみ | **0 B** | なし | 低 |
 | F11 | `ruroute/fetch`（`{ url, method }` ヘルパー） | **別エントリ** | **コア 0 B** | なし | 低 |
-| F9 | 可変長パスパラメータ（`[...slug]` / `[[...slug]]`）— **実装済み**（実測 +126 B） | コア | +80〜120 B | **あり** | **v1.0** |
+| F9 | 可変長パスパラメータ（`[...slug]` / `[[...slug]]`）— **実装済み**（実測 +126 B。見積もり +80〜120 B を少し超えた） | コア | +80〜120 B | **あり** | **v1.0** |
 | F10b | `ruroute/pattern` の `matchRoute`（URL 逆引き） | — | — | — | **見送り** |
 
 ---
@@ -260,7 +260,8 @@ for (const path in routes) {
 - **F9（可変長パスパラメータ `[...slug]` / `[[...slug]]`）— 実装済み**:
   - 設計は `docs/superpowers/specs/2026-12-06-variadic-path-params-design.md`。`[...slug]` は以前 `...slug` という名前の通常パラメータとして扱われていたため破壊的変更(changeset に記載)。`[[...slug]]` はもともと正常動作していなかった。
   - サイズ: `ruroute (usage)` は 1,254 B → 1,380 B(+126 B、上限 1,500 B まで残り 120 B)。
-  - 性能(`pnpm bench`、2026-12-06、Node v26.14.0): 新しい可変長ケース(`/docs/[[...slug]]` に `['guides', 'getting-started']`)は ruroute 20,790,783 / routopia 2,176,429 ops/s で 9.55x。既存ケースの ruroute / routopia は、パラメータなし 7.71x、パスパラメータ + hash 8.90x、クエリ 2.66x、params + query + hash 2.76x、絶対 URL のキー 9.71x、ルート定義 4.15x(2026-12-05 の値と比べて 0.84 / 0.98 / 1.00 / 0.99 / 0.97 / 1.02 倍)。パラメータなしは ruroute が 44,484,947 → 38,115,459 ops/s と落ちており、1 回の計測のため日による揺れの範囲か要再確認。
+  - 性能(`pnpm bench`、2026-12-06、Node v26.14.0): 新しい可変長ケース(`/docs/[[...slug]]` に `['guides', 'getting-started']`)は ruroute 20,790,783 / routopia 2,176,429 ops/s で 9.55x。既存ケースの ruroute / routopia は、パスパラメータ + hash 8.90x、クエリ 2.66x、params + query + hash 2.76x、絶対 URL のキー 9.71x、ルート定義 4.15x(2026-12-05 の値と比べて 0.98 / 1.00 / 0.99 / 0.97 / 1.02 倍)。
+  - パラメータなしは 1 回目の計測で 7.71x(0.84 倍)だったため、`'パラメータなし'` だけを 9 回計測した。ruroute / routopia は 38.8〜45.8M / 4.82〜4.98M ops/s、比は 7.82〜9.50x で、中央値は ruroute 41,103,461 / routopia 4,954,651 ops/s、比 8.26x(2026-12-05 の 9.13x に対して 0.90 倍)。ruroute の値が 38〜46M の間で大きく揺れる(この計測日の routopia は安定)。静的ルートの実行時コードは今回の変更で変わっていない。
   - 型チェック負荷(`pnpm measure:type-perf`、400 ルート × 10 キー): 2,138k → 2,182k instantiations、0.509 s → 0.506 s。
 - **F10b（`matchRoute` URL 逆引き、見送り）**: `type.number` も `type.string` も実行時は同一の `SCHEMA` オブジェクトであるため、ランタイムで型付き `params` を復元できない。また `README` の Unsupported「URL のパース」とも方針が衝突するため見送りとする。
 

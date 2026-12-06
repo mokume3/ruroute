@@ -183,6 +183,7 @@ defineRoutes({
 - `[[...slug]]` can also be defined with `type.optional(type.array(...))`. If every key of `params` is optional, `params` itself can be omitted
 - A variadic param must come right after a `/`. Something like `'/a-[...p]'` is a type error
 - An empty array passed to `[...slug]` is not rejected (no runtime validation)
+- When there is no baseUrl and the whole URL ends up empty (such as omitting `'/[[...slug]]'`), the result is `'/'`
 
 ```ts
 const routes = defineRoutes({
@@ -191,7 +192,7 @@ const routes = defineRoutes({
       get: { params: { slug: type.array(type.string) } },
     }),
     '/files/[...path]': type.route({
-      get: { params: { path: type.array(type.string) } },
+      get: { params: { path: type.array(type.union([type.string, type.number])) } },
     }),
   },
 })
@@ -200,6 +201,9 @@ routes['/docs/[[...slug]]']({ params: { slug: ['a', 'b c'] } })
 // => '/docs/a/b%20c'
 
 routes['/docs/[[...slug]]']({ params: { slug: [] } })
+// => '/docs'
+
+routes['/docs/[[...slug]]']()
 // => '/docs'
 
 routes['/files/[...path]']({ params: { path: ['a/b', 1] } })
@@ -303,9 +307,11 @@ routes['/faq']()
 | `type.literal([...])` | union of the values | ✅ | ✅ | ✅ |
 | `type.union([...])` | union of the element types | ✅ | ✅ | ✅ |
 | `type.custom<T>()` | `T` | ✅ | ✅ | ✅ |
-| `type.array(T)` | `readonly T[]` | – | ✅ | – |
-| `type.optional(T)` | `T \| undefined` (the key can be omitted) | – | ✅ | ✅ |
+| `type.array(T)` | `readonly T[]` | ✅¹ | ✅ | – |
+| `type.optional(T)` | `T \| undefined` (the key can be omitted) | ✅² | ✅ | ✅ |
 
+- ¹ In params, only for variadic path params (`[...x]` / `[[...x]]`). `T` must be a subtype of `string | number`
+- ² In params, only as `type.optional(type.array(...))` for `[[...x]]`
 - `type.custom<T>()` lets you use branded types or existing union types as they are. `T` must be a subtype of `string | number` for params / hash, and of `string | number | boolean` for query
 - Values are not validated at runtime. `type.*` are markers for types only, and at runtime they are all the same empty object
 
