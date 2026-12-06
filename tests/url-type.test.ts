@@ -162,4 +162,46 @@ describe('可変長パラメータ', () => {
     expectTypeOf(rootOnly['/[[...s]]']()).toEqualTypeOf<`/${string}`>()
     expectTypeOf(rootOnly['']()).toEqualTypeOf<''>()
   })
+
+  test('空の可変長でも :// の / は消さない', () => {
+    const customScheme = defineRoutes({
+      baseUrl: 'myapp://',
+      routes: { '/[[...s]]': type.route({ get: { params: { s: type.array(type.string) } } }) },
+    })
+    const schemeKeys = defineRoutes({
+      routes: {
+        'schema://[[...p]]': type.route({ get: { params: { p: type.array(type.string) } } }),
+        'schema://[[...p]]/edit': type.route({ get: { params: { p: type.array(type.string) } } }),
+      },
+    })
+    check(customScheme['/[[...s]]'](), 'myapp://')
+    check(customScheme['/[[...s]]']({ p: { s: [] } }), 'myapp://')
+    check(customScheme['/[[...s]]']({ p: { s: ['a'] } }), 'myapp://a')
+    check(customScheme['/[[...s]]']({ p: { s: ['a', 'b'] } }), 'myapp://a/b')
+    check(schemeKeys['schema://[[...p]]'](), 'schema://')
+    check(schemeKeys['schema://[[...p]]']({ p: { p: ['a'] } }), 'schema://a')
+    check(schemeKeys['schema://[[...p]]/edit'](), 'schema:///edit')
+    check(schemeKeys['schema://[[...p]]/edit']({ p: { p: ['a'] } }), 'schema://a/edit')
+    expectTypeOf(customScheme['/[[...s]]']()).toEqualTypeOf<`myapp://${string}`>()
+    expectTypeOf(schemeKeys['schema://[[...p]]']()).toEqualTypeOf<`schema://${string}`>()
+    expectTypeOf(schemeKeys['schema://[[...p]]/edit']()).toEqualTypeOf<`schema://${string}/edit`>()
+  })
+
+  test(':// に属さない / は空の可変長と一緒に消す', () => {
+    const fileScheme = defineRoutes({
+      baseUrl: 'file:///',
+      routes: { '/[[...s]]': type.route({ get: { params: { s: type.array(type.string) } } }) },
+    })
+    check(fileScheme['/[[...s]]'](), 'file://')
+    check(fileScheme['/[[...s]]']({ p: { s: ['a'] } }), 'file:///a')
+    expectTypeOf(fileScheme['/[[...s]]']()).toEqualTypeOf<'file://' | `file:///${string}`>()
+  })
+
+  test('[...x]] の余分な ] は可変長の一部として取り込む', () => {
+    const extraBracket = defineRoutes({
+      routes: { '/x/[...a]]': type.route({ get: { params: { a: type.array(type.string) } } }) },
+    })
+    check(extraBracket['/x/[...a]]']({ p: { a: ['b'] } }), '/x/b')
+    expectTypeOf(extraBracket['/x/[...a]]']({ p: { a: ['b'] } })).toEqualTypeOf<'/x' | `/x/${string}`>()
+  })
 })

@@ -202,6 +202,32 @@ describe('compileUrl: 可変長パラメータ', () => {
     expect(compileUrl('https://x.com/', '/[[...s]]')({ s: [] })).toBe('https://x.com')
     expect(compileUrl('https://x.com', '/docs/[[...s]]')({ s: ['a'] })).toBe('https://x.com/docs/a')
   })
+
+  test('空の可変長でも :// の / は消さない', () => {
+    const customScheme = compileUrl('myapp://', '/[[...s]]')
+    expect(customScheme()).toBe('myapp://')
+    expect(customScheme({ s: [] })).toBe('myapp://')
+    expect(customScheme({ s: ['a'] })).toBe('myapp://a')
+    expect(customScheme({ s: ['a', 'b'] })).toBe('myapp://a/b')
+    expect(compileUrl(undefined, 'schema://[[...p]]')()).toBe('schema://')
+    expect(compileUrl(undefined, 'schema://[[...p]]')({ p: ['a'] })).toBe('schema://a')
+  })
+
+  test('途中の可変長が空でも :// の / は消さない', () => {
+    expect(compileUrl(undefined, 'schema://[[...p]]/edit')()).toBe('schema:///edit')
+    expect(compileUrl(undefined, 'schema://[[...p]]/edit')({ p: ['a'] })).toBe('schema://a/edit')
+  })
+
+  test(':// に属さない / は空の可変長と一緒に消す', () => {
+    expect(compileUrl('file:///', '/[[...s]]')()).toBe('file://')
+    expect(compileUrl('myapp://host/', '/[[...s]]')()).toBe('myapp://host')
+  })
+
+  test('配列以外の値は何も出力しない(検証しない)', () => {
+    const files = compileUrl(undefined, '/files/[...path]')
+    expect(files({ path: 'ab' })).toBe('/files')
+    expect(files({ path: 12 })).toBe('/files')
+  })
 })
 
 describe('compileUrl: 可変長の判定は分割時に確定する', () => {
@@ -211,6 +237,11 @@ describe('compileUrl: 可変長の判定は分割時に確定する', () => {
 
   test('通常パラメータ直後の ] は残す', () => {
     expect(compileUrl(undefined, '/x/[a]]')({ a: 1 })).toBe('/x/1]')
+  })
+
+  test('[...x]] の余分な ] は可変長の一部として取り込む', () => {
+    expect(compileUrl(undefined, '/x/[...a]]')({ a: ['b'] })).toBe('/x/b')
+    expect(compileUrl(undefined, '/x/[...a]]')({ a: [] })).toBe('/x')
   })
 
   test('[[...x]] に複数要素', () => {

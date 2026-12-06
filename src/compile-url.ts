@@ -33,15 +33,18 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
       parts[0] = base + parts[0]
     }
     let url = parts[0]
-    for (let i = 1; i < parts.length; i += 3) {
-      const variadicName = parts[i]
+    for (let i = 1; i < parts.length; ) {
+      const variadicName = parts[i++]
+      const name = parts[i++]
       if (variadicName === undefined) {
-        url += encodeComponent(params?.[parts[i + 1]] as ParamValue)
+        url += encodeComponent(params?.[name] as ParamValue)
       } else {
-        const items = params?.[variadicName] as readonly ParamValue[] | undefined
-        if (items) for (const item of items) url += `/${encodeComponent(item)}`
+        const items = params?.[variadicName]
+        if (Array.isArray(items) && items.length) for (const item of items) url += `/${encodeComponent(item)}`
+        // 消した / が :// の 2 つ目なら戻す(myapp:// を myapp:/ にしない)
+        else if (url.endsWith(':/')) url += '/'
       }
-      url += parts[i + 2]
+      url += parts[i++]
     }
     if (url === '') url = '/'
     return url + stringifyQuery(query) + stringifyHash(hash)

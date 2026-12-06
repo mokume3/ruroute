@@ -154,25 +154,32 @@ type MethodsOf<R> = R extends Route<infer M> ? M : { readonly get: Empty }
 type EncodedParam<S> =
   Infer<S> extends infer V ? (V extends string ? string : V extends number ? number : never) : never
 
-/** [...x] and [[...x]] take the preceding / with them: '' when empty, otherwise '/a/b'. */
-type ReplacePathParams<P extends string, D, Param extends PathParam = FirstParam<P>> = [Param] extends [never]
-  ? P
+/** [...x] and [[...x]] take the preceding / with them ('' when empty, otherwise '/a/b'), except the second / of ://. */
+type VariadicSegment<Before extends string> = Before extends `${string}://`
+  ? `${Before}${string}`
+  : `${Before extends `${infer Head}/` ? Head : Before}${'' | `/${string}`}`
+
+/** Prefix is the base URL joined in front of P, so that a variadic right after it can see a preceding ://. */
+type ReplacePathParams<P extends string, D, Prefix extends string = '', Param extends PathParam = FirstParam<P>> = [
+  Param,
+] extends [never]
+  ? `${Prefix}${P}`
   : D extends { readonly params: infer Ps extends object }
     ? Param['name'] extends keyof Ps
-      ? Param['kind'] extends 'normal'
-        ? `${Param['before']}${EncodedParam<Ps[Param['name']]>}${ReplacePathParams<Param['after'], D>}`
-        : `${Param['before'] extends `${infer Head}/` ? Head : Param['before']}${'' | `/${string}`}${ReplacePathParams<Param['after'], D>}`
+      ? `${Param['kind'] extends 'normal'
+          ? `${Prefix}${Param['before']}${EncodedParam<Ps[Param['name']]>}`
+          : VariadicSegment<`${Prefix}${Param['before']}`>}${ReplacePathParams<Param['after'], D>}`
       : never
     : never
 
 /** Whether to drop the trailing / of B is decided by the key before substitution, as at runtime. */
-type JoinBase<B, Key extends string, Path extends string> = B extends string
+type JoinBase<B, Key extends string> = B extends string
   ? B extends `${infer Before}/`
     ? Key extends `/${string}`
-      ? `${Before}${Path}`
-      : `${B}${Path}`
-    : `${B}${Path}`
-  : Path
+      ? Before
+      : B
+    : B
+  : ''
 
 /** An empty URL becomes '/', except for the key '' which has nothing to substitute. */
 type RootIfEmpty<Url extends string, Key extends string> = Url extends '' ? (Key extends '' ? '' : '/') : Url
@@ -296,7 +303,7 @@ type UrlResult<
   D,
   Q,
   H,
-> = `${RootIfEmpty<JoinBase<B, P, ReplacePathParams<P, D>>, P>}${QuerySuffix<D, Q>}${HashSuffix<D, H>}`
+> = `${RootIfEmpty<ReplacePathParams<P, D, JoinBase<B, P>>, P>}${QuerySuffix<D, Q>}${HashSuffix<D, H>}`
 
 type RouteObject<P extends string, R, B> = {
   readonly [K in keyof MethodsOf<R> & Method]: MethodFn<MethodsOf<R>[K], B, P>
@@ -326,11 +333,14 @@ interface PathParam<
 /** The first bracket segment of P. '[[...x]]' is optional, '[...x]' is variadic, anything else is normal. */
 type FirstParam<P extends string> = P extends `${infer Before}[${infer Inner}]${infer After}`
   ? Inner extends `[...${infer Name}`
-    ? PathParam<Before, Name, 'optional', After extends `]${infer Rest}` ? Rest : After>
+    ? PathParam<Before, Name, 'optional', SkipClosingBracket<After>>
     : Inner extends `...${infer Name}`
-      ? PathParam<Before, Name, 'variadic', After>
+      ? PathParam<Before, Name, 'variadic', SkipClosingBracket<After>>
       : PathParam<Before, Inner, 'normal', After>
   : never
+
+/** The runtime takes one extra ] after a variadic segment, as in '[...x]]'. */
+type SkipClosingBracket<After extends string> = After extends `]${infer Rest}` ? Rest : After
 
 /** A union of the bracket segments of P, each with the text before it relative to the previous segment. */
 type PathParamList<P extends string> =
