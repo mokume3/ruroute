@@ -203,3 +203,17 @@ describe('compileUrl: 可変長パラメータ', () => {
     expect(compileUrl('https://x.com', '/docs/[[...s]]')({ s: ['a'] })).toBe('https://x.com/docs/a')
   })
 })
+
+describe('compileUrl: 可変長の判定は分割時に確定する', () => {
+  test('先頭が . の通常パラメータは可変長扱いしない', () => {
+    expect(compileUrl(undefined, '/x/[.a]')({ '.a': 1 })).toBe('/x/1')
+  })
+
+  test('通常パラメータ直後の ] は残す', () => {
+    expect(compileUrl(undefined, '/x/[a]]')({ a: 1 })).toBe('/x/1]')
+  })
+
+  test('[[...x]] に複数要素', () => {
+    expect(compileUrl(undefined, '/[[...s]]')({ s: ['a', 'b'] })).toBe('/a/b')
+  })
+})
