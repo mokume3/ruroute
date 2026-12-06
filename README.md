@@ -176,6 +176,40 @@ defineRoutes({
 })
 ```
 
+#### Variadic path parameters
+
+- `[...slug]` (required) and `[[...slug]]` (omittable) accept an array of `string | number`. Define them with `type.array(...)`
+- Each element is encoded with `encodeURIComponent` and joined with `/`. The `/` before the placeholder is removed when the array is empty or omitted
+- `[[...slug]]` can also be defined with `type.optional(type.array(...))`. If every key of `params` is optional, `params` itself can be omitted
+- A variadic param must come right after a `/`. Something like `'/a-[...p]'` is a type error
+- An empty array passed to `[...slug]` is not rejected (no runtime validation)
+
+```ts
+const routes = defineRoutes({
+  routes: {
+    '/docs/[[...slug]]': type.route({
+      get: { params: { slug: type.array(type.string) } },
+    }),
+    '/files/[...path]': type.route({
+      get: { params: { path: type.array(type.string) } },
+    }),
+  },
+})
+
+routes['/docs/[[...slug]]']({ params: { slug: ['a', 'b c'] } })
+// => '/docs/a/b%20c'
+
+routes['/docs/[[...slug]]']({ params: { slug: [] } })
+// => '/docs'
+
+routes['/files/[...path]']({ params: { path: ['a/b', 1] } })
+// => '/files/a%2Fb/1'
+
+routes['/files/[...path]']()
+//                       ^^
+// Error: [...path] cannot be omitted
+```
+
 ### Query Parameters
 
 - Define the values in `query`. `string` / `number` / `boolean` and arrays of them can be used
@@ -449,20 +483,20 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | Part | Rule |
 |---|---|
 | baseUrl | Joined with the key. When baseUrl ends with `/` and the key starts with `/`, one trailing `/` is removed from baseUrl (`myapp://` + `/items` → `myapp://items`) |
-| params | `[name]` is replaced with `encodeURIComponent(String(value))` |
+| params | `[name]` is replaced with `encodeURIComponent(String(value))`. For `[...name]` / `[[...name]]`, each element is encoded the same way and joined with `/`. When the array is empty or omitted, the `/` before it is removed too (`/docs/[[...slug]]` + `[]` → `/docs`) |
 | query | Built with `URLSearchParams`, with keys sorted and spaces as `%20`. `undefined` keys and empty arrays are not output. Arrays repeat the key. No `?` when empty |
 | hash | `#` + `encodeURIComponent(String(value))`. Not added for `undefined` or an empty string |
 
 ## 🚫 Unsupported
 
-- Catch-all path params (`[...slug]` / `[[...slug]]`) and optional path params. `[...slug]` gets no special treatment and is handled as a regular path param named `...slug`
+- Optional path params (`[id?]`)
 - Methods other than `get` / `post` / `put` / `patch` / `delete` / `head` / `options` (such as `trace`)
 - A `mock` method for tests
 - URL parsing and runtime value validation
 - `?` in route keys (define query parameters in `query`)
 - IPv6 literal hosts in keys (`http://[::1]/…`). They work in baseUrl
 
-If you need catch-all path params or a `mock` method for tests, [routopia](https://github.com/yKicchan/routopia) is a better fit.
+If you need a `mock` method for tests, [routopia](https://github.com/yKicchan/routopia) is a better fit.
 
 ## 📊 Benchmark
 

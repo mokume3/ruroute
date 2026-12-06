@@ -19,6 +19,9 @@ const ru = defineRoutes({
     '/users/[id]': type.route({
       get: { params: { id: type.number }, hash: type.optional(type.string) },
     }),
+    '/docs/[[...slug]]': type.route({
+      get: { params: { slug: type.array(type.string) } },
+    }),
     '/users/[id]/posts/[postId]': type.route({
       get: {
         params: { id: type.number, postId: type.string },
@@ -47,6 +50,9 @@ const ro = routopia.routes(BASE_URL, {
       params: { id: routopia.type as number },
       hash: routopia.type as string,
     },
+  },
+  '/docs/[[...slug]]': {
+    get: { params: { slug: routopia.type as string[] } },
   },
   '/users/[id]/posts/[postId]': {
     get: {
@@ -81,6 +87,17 @@ test('パスパラメータ + hash', async ({ bench }) => {
     }),
     bench('routopia', () => {
       ro['/users/[id]'].get({ params: { id: 123 }, hash: 'top' })
+    }),
+  )
+})
+
+test('可変長パラメータ', async ({ bench }) => {
+  await bench.compare(
+    bench('ruroute', () => {
+      ru['/docs/[[...slug]]']({ p: { slug: ['guides', 'getting-started'] } })
+    }),
+    bench('routopia', () => {
+      ro['/docs/[[...slug]]'].get({ params: { slug: ['guides', 'getting-started'] } })
     }),
   )
 })
