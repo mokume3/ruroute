@@ -173,7 +173,7 @@ variadic['/files/[...path]']({ p: { path: 'a' } })
 
 **Interfaces:**
 - Consumes: Task 2 のパス解析(`Inner` の分類)。
-- Produces: `ReplacePathParams<P, D>` は可変長の部分を、直前の `/` を除いたうえで `'' | `/${string}`` に置き換える。`JoinBase<B, Key, Path>` は baseUrl 末尾の `/` を除くかどうかを**置換前のキー** `Key` で判定する(実行時と同じ)。`UrlResult` は path 部分が `''` なら `'/'` にする。
+- Produces: `ReplacePathParams<P, D, Prefix>` は可変長の部分を、直前の `/` を除いたうえで `'' | `/${string}`` に置き換える(PR #14 のレビュー対応で、直前が `://` の 2 つ目の `/` なら空でも残す)。`JoinBase<B, Key>` は baseUrl 末尾の `/` を除くかどうかを**置換前のキー** `Key` で判定した接頭辞を返し(実行時と同じ)、`ReplacePathParams` に `Prefix` として渡す。`UrlResult` は path 部分が `''` なら `'/'` にする。
 
 - [ ] **Step 1: 失敗するテストを書く**
 
