@@ -489,7 +489,7 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | Part | Rule |
 |---|---|
 | baseUrl | Joined with the key. When baseUrl ends with `/` and the key starts with `/`, one trailing `/` is removed from baseUrl (`myapp://` + `/items` → `myapp://items`) |
-| params | `[name]` is replaced with `encodeURIComponent(String(value))`. For `[...name]` / `[[...name]]`, each element is encoded the same way and joined with `/`. When the array is empty or omitted, the `/` before it is removed too (`/docs/[[...slug]]` + `[]` → `/docs`) |
+| params | `[name]` is replaced with `encodeURIComponent(String(value))`. For `[...name]` / `[[...name]]`, each element is encoded the same way and joined with `/`. When the array is empty or omitted, the `/` before it is removed too (`/docs/[[...slug]]` + `[]` → `/docs`), except the second `/` of `://` (`myapp://` + `/[[...slug]]` + `[]` → `myapp://`). A value that is not an array outputs nothing |
 | query | Built with `URLSearchParams`, with keys sorted and spaces as `%20`. `undefined` keys and empty arrays are not output. Arrays repeat the key. No `?` when empty |
 | hash | `#` + `encodeURIComponent(String(value))`. Not added for `undefined` or an empty string |
 

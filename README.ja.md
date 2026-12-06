@@ -488,7 +488,7 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | 要素 | 規則 |
 |---|---|
 | baseUrl | キーと連結する。baseUrl が `/` で終わり、キーが `/` で始まるときは baseUrl 末尾の `/` を1つだけ除く(`myapp://` + `/items` → `myapp://items`) |
-| params | `[name]` を `encodeURIComponent(String(値))` に置き換える。`[...name]` / `[[...name]]` は要素ごとに同じようにエンコードして `/` でつなぐ。配列が空または省略されたときは、直前の `/` ごと消える(`/docs/[[...slug]]` + `[]` → `/docs`) |
+| params | `[name]` を `encodeURIComponent(String(値))` に置き換える。`[...name]` / `[[...name]]` は要素ごとに同じようにエンコードして `/` でつなぐ。配列が空または省略されたときは、直前の `/` ごと消える(`/docs/[[...slug]]` + `[]` → `/docs`)。ただし `://` の 2 つ目の `/` は消さない(`myapp://` + `/[[...slug]]` + `[]` → `myapp://`)。配列以外の値は何も出力しない |
 | query | `URLSearchParams` で組み立ててキーを並べ替え、空白は `%20` にする。`undefined` のキーと空配列は出力しない。配列は同じキーを繰り返す。何もなければ `?` を付けない |
 | hash | `#` + `encodeURIComponent(String(値))`。`undefined` と空文字のときは付けない |
 
