@@ -142,6 +142,12 @@ describe('可変長パラメータ', () => {
     expectTypeOf(variadicRoutes['/docs/[[...slug]]']()).toEqualTypeOf<
       'https://x.com/docs' | `https://x.com/docs/${string}`
     >()
+    expectTypeOf(variadicRoutes['/[[...s]]']({ p: { s: [] } })).toEqualTypeOf<
+      'https://x.com' | `https://x.com/${string}`
+    >()
+    expectTypeOf(variadicRoutes['/files/[...path]/edit']({ p: { path: [] } })).toEqualTypeOf<
+      'https://x.com/files/edit' | `https://x.com/files/${string}/edit`
+    >()
   })
 
   test('baseUrl なしで全体が空なら / (キー自体が空なら空のまま)', () => {
@@ -153,5 +159,7 @@ describe('可変長パラメータ', () => {
     })
     check(rootOnly['/[[...s]]'](), '/')
     check(rootOnly[''](), '')
+    expectTypeOf(rootOnly['/[[...s]]']()).toEqualTypeOf<`/${string}`>()
+    expectTypeOf(rootOnly['']()).toEqualTypeOf<''>()
   })
 })

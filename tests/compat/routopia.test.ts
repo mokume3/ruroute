@@ -3,6 +3,7 @@ import { defineRoutes, type } from '../../src'
 
 // routopia 1.2.3 の src/definitions.test.ts / src/utilities.test.ts から、
 // ruroute が実装している機能に当てはまるテストを翻訳したもの。
+// 「routes: 可変長パラメータ」は routopia 1.2.4 のテストと実行結果に基づく。
 // 各テストのコメントは routopia 側の「describe > it」名。
 
 const routes = defineRoutes({
@@ -297,6 +298,14 @@ describe('routes: 可変長パラメータ', () => {
         p: { param: 'あ', params1: ['か', 'き'], params2: ['さ', 'し'] },
       }),
     ).toBe('/params/%E3%81%82/%E3%81%8B/%E3%81%8D/%E3%81%95/%E3%81%97')
+  })
+
+  // routes: slashes > baseUrl なし > 可変長でオプショナルなパラメータを省略してパスが空になる場合は / を生成すること
+  test('省略してパスが空になるなら /', () => {
+    const root = defineRoutes({
+      routes: { '/[[...params]]': type.route({ get: { params: { params: type.array(type.string) } } }) },
+    })
+    expect(root['/[[...params]]']()).toBe('/')
   })
 
   // routes: custom scheme > baseUrl なし > 可変長パラメータがあってもスラッシュが変わらずに URL を生成できること / 可変長でオプショナルなパラメータがあってもスラッシュが変わらずに URL を生成できること / 可変長でオプショナルなパラメータを省略してもスラッシュが変わらずに URL を生成できること
