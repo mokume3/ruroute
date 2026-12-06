@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, expectTypeOf, test } from 'vitest'
 import { defineRoutes, type } from '../src'
 
 // 実行時の URL が推論した返り値の型に収まることを確かめる。
@@ -115,5 +115,43 @@ describe('省略可能なキーが 5 つ以上', () => {
     check(query({ g: '7' }), 'https://api.example.com/many?g=7')
     check(query({ e: '5', f: '6', g: '7' }), 'https://api.example.com/many?e=5&f=6&g=7')
     check(query({ a: '1', d: '4', f: '6', g: '7' }), 'https://api.example.com/many?a=1&d=4&f=6&g=7')
+  })
+})
+
+describe('可変長パラメータ', () => {
+  const variadicRoutes = defineRoutes({
+    baseUrl: 'https://x.com/',
+    routes: {
+      '/[[...s]]': type.route({ get: { params: { s: type.array(type.string) } } }),
+      '/docs/[[...slug]]': type.route({
+        get: { params: { slug: type.array(type.string) }, query: { a: type.optional(type.number) } },
+      }),
+      '/files/[...path]/edit': type.route({ get: { params: { path: type.array(type.string) } } }),
+    },
+  })
+
+  test('空・省略・要素あり', () => {
+    check(variadicRoutes['/[[...s]]']({ p: { s: [] } }), 'https://x.com')
+    check(variadicRoutes['/docs/[[...slug]]'](), 'https://x.com/docs')
+    check(variadicRoutes['/docs/[[...slug]]']({ p: { slug: ['a', 'b'] }, q: { a: 1 } }), 'https://x.com/docs/a/b?a=1')
+    check(variadicRoutes['/files/[...path]/edit']({ p: { path: [] } }), 'https://x.com/files/edit')
+    check(variadicRoutes['/files/[...path]/edit']({ p: { path: ['x'] } }), 'https://x.com/files/x/edit')
+  })
+
+  test('可変長の部分は空か / で始まる文字列', () => {
+    expectTypeOf(variadicRoutes['/docs/[[...slug]]']()).toEqualTypeOf<
+      'https://x.com/docs' | `https://x.com/docs/${string}`
+    >()
+  })
+
+  test('baseUrl なしで全体が空なら / (キー自体が空なら空のまま)', () => {
+    const rootOnly = defineRoutes({
+      routes: {
+        '/[[...s]]': type.route({ get: { params: { s: type.array(type.string) } } }),
+        '': type.empty,
+      },
+    })
+    check(rootOnly['/[[...s]]'](), '/')
+    check(rootOnly[''](), '')
   })
 })

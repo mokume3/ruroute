@@ -157,21 +157,31 @@ type MethodsOf<R> = R extends Route<infer M> ? M : { readonly get: Empty }
 type EncodedParam<S> =
   Infer<S> extends infer V ? (V extends string ? string : V extends number ? number : never) : never
 
-type ReplacePathParams<P extends string, D> = P extends `${infer Before}[${infer Name}]${infer After}`
-  ? D extends { readonly params: infer Ps extends ParamsDef }
-    ? Name extends keyof Ps
-      ? `${Before}${EncodedParam<Ps[Name]>}${ReplacePathParams<After, D>}`
-      : never
+/** [...x] and [[...x]] take the preceding / with them: '' when empty, otherwise '/a/b'. */
+type ReplacePathParams<P extends string, D> =
+  FirstParam<P> extends infer Param extends PathParam
+    ? [Param] extends [never]
+      ? P
+      : D extends { readonly params: infer Ps extends ParamsDef }
+        ? Param['name'] extends keyof Ps
+          ? Param['kind'] extends 'normal'
+            ? `${Param['before']}${EncodedParam<Ps[Param['name']]>}${ReplacePathParams<Param['after'], D>}`
+            : `${Param['before'] extends `${infer Head}/` ? Head : Param['before']}${'' | `/${string}`}${ReplacePathParams<Param['after'], D>}`
+          : never
+        : never
     : never
-  : P
 
-type JoinBase<B, P extends string> = B extends string
+/** Whether to drop the trailing / of B is decided by the key before substitution, as at runtime. */
+type JoinBase<B, Key extends string, Path extends string> = B extends string
   ? B extends `${infer Before}/`
-    ? P extends `/${string}`
-      ? `${Before}${P}`
-      : `${B}${P}`
-    : `${B}${P}`
-  : P
+    ? Key extends `/${string}`
+      ? `${Before}${Path}`
+      : `${B}${Path}`
+    : `${B}${Path}`
+  : Path
+
+/** An empty URL becomes '/', except for the key '' which has nothing to substitute. */
+type RootIfEmpty<Url extends string, Key extends string> = Url extends '' ? (Key extends '' ? '' : '/') : Url
 
 // ---- クエリ文字列 ----
 
@@ -292,7 +302,7 @@ type UrlResult<
   D,
   Q,
   H,
-> = `${JoinBase<B, ReplacePathParams<P, D>>}${QuerySuffix<D, Q>}${HashSuffix<D, H>}`
+> = `${RootIfEmpty<JoinBase<B, P, ReplacePathParams<P, D>>, P>}${QuerySuffix<D, Q>}${HashSuffix<D, H>}`
 
 type RouteObject<P extends string, R, B> = {
   readonly [K in keyof MethodsOf<R> & Method]: MethodFn<MethodsOf<R>[K], B, P>
