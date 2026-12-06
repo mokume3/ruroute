@@ -313,9 +313,16 @@ type ValidateMethod<P extends string, D> = [PathParams<P>] extends [never]
 type ValidateRoute<P extends string, R> =
   R extends Route<infer M> ? Route<{ [K in keyof M]: ValidateMethod<P, M[K]> }> : ValidateMethod<P, R>
 
-/** Checks that paths and params keys match. Mismatches cause type errors. */
+/** Error message for a route key containing ?. */
+type QueryInKeyError = 'キーに ? は含められません'
+
+/** Checks that paths and params keys match, and rejects ? in keys. Mismatches cause type errors. */
 type ValidateRoutes<R> = {
-  [P in keyof R]: P extends string ? ValidateRoute<P, R[P]> : never
+  [P in keyof R]: P extends string
+    ? P extends `${string}?${string}`
+      ? QueryInKeyError
+      : ValidateRoute<P, R[P]>
+    : never
 }
 
 /** Error message for a key that does not start with / when baseUrl is set. */
@@ -341,6 +348,14 @@ export interface RoutesConfig<R, B = undefined> {
 
 /** A union of route paths. */
 export type RoutePath<T> = keyof T & string
+
+/** A union of HTTP methods defined for path P. For a union of paths, returns the methods common to all of them. */
+export type RouteMethod<T, P extends RoutePath<T>> = keyof T[P] & Method
+
+/** A union of route paths that define method M. Distributes over unions of M. */
+export type RoutesByMethod<T, M extends Method> = M extends M
+  ? { [P in RoutePath<T>]: M extends keyof T[P] ? P : never }[RoutePath<T>]
+  : never
 
 /** Call arguments for path P and method M. Returns never for methods with no arguments; distributes over unions of M. */
 export type RouteArgs<T, P extends RoutePath<T>, M extends keyof T[P] & Method> = M extends M

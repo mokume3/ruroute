@@ -38,22 +38,26 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
 
 function stringifyQuery(query: Record<string, QueryValue> | undefined) {
   if (query == null) return ''
-  const search = new URLSearchParams()
+  let search: URLSearchParams | undefined
+  let needsSort = false
   for (const key in query) {
     const value = query[key]
     if (value === undefined) continue
+    if (search) needsSort = true
+    else search = new URLSearchParams()
     if (Array.isArray(value)) {
       // append は値を自分で文字列化する(String() と同じ結果)
-      for (const v of value) search.append(key, v as string)
+      for (const item of value) search.append(key, item as string)
     } else {
       search.append(key, value as string)
     }
   }
+  if (!search) return ''
   // キー順を揃えて同じクエリなら同じ URL にする(型の返り値もキー順)。sort は安定なので配列の順は保たれる
-  search.sort()
-  const s = search.toString()
+  if (needsSort) search.sort()
+  const searchString = search.toString()
   // URLSearchParams は空白を + にする。+ という文字自体は %2B になるので置き換えてよい
-  return s && `?${s.replaceAll('+', '%20')}`
+  return searchString && `?${searchString.replaceAll('+', '%20')}`
 }
 
 const stringifyHash = (hash: ParamValue | undefined) => (hash == null || hash === '' ? '' : `#${encodeComponent(hash)}`)

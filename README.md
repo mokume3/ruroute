@@ -420,6 +420,8 @@ routes['/users']({ query: { page: 2 } })
 ### Type Utilities
 
 - `RoutePath<T>`: a union of the route paths
+- `RouteMethod<T, P>`: a union of HTTP methods defined for path `P` (for a union of paths, the methods common to all of them)
+- `RoutesByMethod<T, M>`: a union of route paths that define method `M`
 - `RouteArgs<T, P, M>`: the call argument type for path `P` and method `M`. `never` for methods with no arguments
 - `RouteParams<T, P, M>` / `RouteQuery<T, P, M>` / `RouteHash<T, P, M>`: the type of the value passed as `params` / `query` / `hash`. `undefined` is not included even when the value can be omitted. `never` for methods that do not define that part
 - `RouteUrl<T, P, M>`: the type of the returned URL. For methods with a query or hash, the return value of any call is assignable to it
@@ -457,6 +459,7 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 - Methods other than `get` / `post` / `put` / `patch` / `delete` / `head` / `options` (such as `trace`)
 - A `mock` method for tests
 - URL parsing and runtime value validation
+- `?` in route keys (define query parameters in `query`)
 - IPv6 literal hosts in keys (`http://[::1]/…`). They work in baseUrl
 
 If you need catch-all path params or a `mock` method for tests, [routopia](https://github.com/yKicchan/routopia) is a better fit.
