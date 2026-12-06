@@ -169,3 +169,37 @@ describe('compileUrl: 繰り返し呼び出し', () => {
     expect(search()).toBe('/s')
   })
 })
+
+describe('compileUrl: 可変長パラメータ', () => {
+  test('[[...x]] は要素ごとにエンコードして / でつなぎ、空・省略なら直前の / ごと消す', () => {
+    const docs = compileUrl(undefined, '/docs/[[...slug]]')
+    expect(docs({ slug: ['a', 'b c'] })).toBe('/docs/a/b%20c')
+    expect(docs({ slug: [] })).toBe('/docs')
+    expect(docs({})).toBe('/docs')
+    expect(docs()).toBe('/docs')
+  })
+
+  test('[...x] も同じ処理で、空配列なら直前の / ごと消す', () => {
+    const files = compileUrl(undefined, '/files/[...path]')
+    expect(files({ path: ['a/b', 1] })).toBe('/files/a%2Fb/1')
+    expect(files({ path: [] })).toBe('/files')
+  })
+
+  test('途中の可変長・通常パラメータとの混在・複数', () => {
+    expect(compileUrl(undefined, '/b/[[...p]]/edit')({ p: [] })).toBe('/b/edit')
+    expect(compileUrl(undefined, '/b/[[...p]]/edit')({ p: ['x'] })).toBe('/b/x/edit')
+    expect(compileUrl(undefined, '/a/[id]/[...rest]')({ id: 1, rest: ['x', 'y'] })).toBe('/a/1/x/y')
+    expect(compileUrl(undefined, '/a/[...x]/b/[[...y]]')({ x: ['1'], y: [] })).toBe('/a/1/b')
+  })
+
+  test('全体が空なら / を返し、query と hash はその後ろに付ける', () => {
+    expect(compileUrl(undefined, '/[[...s]]')()).toBe('/')
+    expect(compileUrl(undefined, '/[[...s]]')({ s: [] }, { a: 1 }, 'h')).toBe('/?a=1#h')
+    expect(compileUrl(undefined, '/docs/[[...s]]')({}, { a: 1 })).toBe('/docs?a=1')
+  })
+
+  test('baseUrl と可変長', () => {
+    expect(compileUrl('https://x.com/', '/[[...s]]')({ s: [] })).toBe('https://x.com')
+    expect(compileUrl('https://x.com', '/docs/[[...s]]')({ s: ['a'] })).toBe('https://x.com/docs/a')
+  })
+})

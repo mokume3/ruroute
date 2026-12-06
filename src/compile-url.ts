@@ -1,8 +1,12 @@
 import type { ParamValue, QueryValue } from './types'
 
-type UrlBuilder = (params?: Record<string, ParamValue>, query?: Record<string, QueryValue>, hash?: ParamValue) => string
+type UrlBuilder = (
+  params?: Record<string, ParamValue | readonly ParamValue[]>,
+  query?: Record<string, QueryValue>,
+  hash?: ParamValue,
+) => string
 
-const PARAM = /\[([^\]]+)\]/
+const PARAM = /(?:\/\[\[?(?=\.\.\.)|\[)([^\]]+)\]\]?/
 /** Matches any character that encodeURIComponent would change. */
 const UNSAFE_COMPONENT = /[^\w.~!*'()-]/
 
@@ -30,8 +34,16 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
     }
     let url = parts[0]
     for (let i = 1; i < parts.length; i += 2) {
-      url += encodeComponent(params?.[parts[i]] as ParamValue) + parts[i + 1]
+      const name = parts[i]
+      if (name[0] === '.') {
+        const items = params?.[name.slice(3)]
+        if (Array.isArray(items)) for (const item of items) url += '/' + encodeComponent(item)
+      } else {
+        url += encodeComponent(params?.[name] as ParamValue)
+      }
+      url += parts[i + 1]
     }
+    if (url === '') url = '/'
     return url + stringifyQuery(query) + stringifyHash(hash)
   }
 }
