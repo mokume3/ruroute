@@ -432,3 +432,22 @@ describe('可変長パラメータの引数', () => {
     variadic['/opt/[[...slug]]']({ p: { slug: 'a' } })
   })
 })
+
+describe('params に undefined を明示した定義', () => {
+  const explicit = defineRoutes({
+    routes: {
+      '/users': type.route({ get: { params: undefined, query: { x: type.string } } }),
+      '/health': type.route({ get: { params: undefined } }),
+    },
+  })
+
+  test('params は渡さなくてよい', () => {
+    explicit['/users']({ q: { x: 'a' } })
+    expectTypeOf(explicit['/users']({ q: { x: 'a' } })).toEqualTypeOf<`/users?x=${string}`>()
+  })
+
+  test('query も hash もなければ引数なしで呼べる', () => {
+    explicit['/health']()
+    expectTypeOf(explicit['/health']()).toEqualTypeOf<'/health'>()
+  })
+})

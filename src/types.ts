@@ -78,7 +78,7 @@ type PartialParamsArgs<Ps, Optional> = Simplify<
 >
 
 /** Keys of [[...x]] segments in path P can be omitted, and so can params when all of its keys can. */
-type ParamsPart<D, P extends string> = D extends { readonly params: infer Ps }
+type ParamsPart<D, P extends string> = D extends { readonly params: infer Ps extends object }
   ? [OptionalParams<P>] extends [never]
     ? Alias<'params', 'p', { [K in keyof Ps]: Infer<Ps[K]> }, true>
     : PartialParamsArgs<Ps, OptionalParams<P>> extends infer Args
@@ -157,7 +157,7 @@ type EncodedParam<S> =
 /** [...x] and [[...x]] take the preceding / with them: '' when empty, otherwise '/a/b'. */
 type ReplacePathParams<P extends string, D, Param extends PathParam = FirstParam<P>> = [Param] extends [never]
   ? P
-  : D extends { readonly params: infer Ps }
+  : D extends { readonly params: infer Ps extends object }
     ? Param['name'] extends keyof Ps
       ? Param['kind'] extends 'normal'
         ? `${Param['before']}${EncodedParam<Ps[Param['name']]>}${ReplacePathParams<Param['after'], D>}`
