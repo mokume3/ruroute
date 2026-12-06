@@ -41,10 +41,10 @@ test('組み合わせの制約', () => {
 test('置ける位置の制約', () => {
   // @ts-expect-error params に boolean
   type.route({ get: { params: { id: type.boolean } } })
-  // @ts-expect-error params に optional
-  type.route({ get: { params: { id: type.optional(type.string) } } })
-  // @ts-expect-error params に array
-  type.route({ get: { params: { id: type.array(type.string) } } })
+  // @ts-expect-error params に optional(boolean)
+  type.route({ get: { params: { id: type.optional(type.boolean) } } })
+  // @ts-expect-error params に array(boolean)
+  type.route({ get: { params: { id: type.array(type.boolean) } } })
   // @ts-expect-error params に boolean の custom
   type.route({ get: { params: { id: type.custom<boolean>() } } })
   // @ts-expect-error hash に array

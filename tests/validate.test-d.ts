@@ -3,6 +3,7 @@ import { defineRoutes, type Empty, type, type ValidRoutes } from '../src'
 
 type QueryInKeyRoute = ValidRoutes<{ '/search?lang=ja': Empty }>['/search?lang=ja']
 type HashRouterRoute = ValidRoutes<{ '/#/users': Empty }>['/#/users']
+type MisplacedVariadicRoute = ValidRoutes<{ '/a-[...p]': Empty }>['/a-[...p]']
 
 test('正しい定義は通る', () => {
   defineRoutes({
@@ -139,4 +140,75 @@ test('キーに ? を含むパスはエラー、ハッシュルーターの # �
 
   expectTypeOf<QueryInKeyRoute extends string ? true : false>().toEqualTypeOf<true>()
   expectTypeOf<HashRouterRoute extends string ? true : false>().toEqualTypeOf<false>()
+})
+
+test('可変長パラメータの定義', () => {
+  defineRoutes({
+    routes: {
+      '/docs/[[...slug]]': type.route({ get: { params: { slug: type.array(type.string) } } }),
+      '/opt/[[...slug]]': type.route({ get: { params: { slug: type.optional(type.array(type.string)) } } }),
+      '/files/[...path]': type.route({
+        get: { params: { path: type.array(type.union([type.string, type.number])) } },
+      }),
+      '/a/[id]/[...rest]': type.route({ get: { params: { id: type.number, rest: type.array(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 可変長に配列でないスキーマ
+      '/f/[...p]': type.route({ get: { params: { p: type.string } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 可変長に真偽値の配列
+      '/f/[...p]': type.route({ get: { params: { p: type.array(type.boolean) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 通常パラメータに配列のスキーマ
+      '/u/[id]': type.route({ get: { params: { id: type.array(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 通常パラメータに optional
+      '/u/[id]': type.route({ get: { params: { id: type.optional(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error [...x] は必須なので optional は不可
+      '/f/[...p]': type.route({ get: { params: { p: type.optional(type.array(type.string)) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 名前は ... を除いたもの
+      '/f/[...p]': type.route({ get: { params: { '...p': type.array(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error / の直後にない可変長
+      '/a-[...p]': type.route({ get: { params: { p: type.array(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 先頭の / がない可変長
+      '[[...p]]': type.route({ get: { params: { p: type.array(type.string) } } }),
+    },
+  })
+  defineRoutes({
+    routes: {
+      // @ts-expect-error 直前のパラメータに続く可変長
+      '/a/[id][...p]': type.route({ get: { params: { id: type.number, p: type.array(type.string) } } }),
+    },
+  })
+
+  expectTypeOf<
+    MisplacedVariadicRoute extends '可変長パラメータは / の直後に置いてください' ? true : false
+  >().toEqualTypeOf<true>()
 })

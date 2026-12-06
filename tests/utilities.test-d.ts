@@ -212,3 +212,18 @@ test('ValidRoutes で baseUrl を固定した wrapper を書ける', () => {
   // @ts-expect-error 定義していないパス
   void api['/nope']
 })
+
+test('RouteParams は [[...x]] のキーを省略可能にする', () => {
+  const variadic = defineRoutes({
+    routes: {
+      '/docs/[[...slug]]': type.route({ get: { params: { slug: type.array(type.string) } } }),
+      '/files/[...path]': type.route({ get: { params: { path: type.array(type.number) } } }),
+    },
+  })
+  expectTypeOf<RouteParams<typeof variadic, '/docs/[[...slug]]', 'get'>>().toEqualTypeOf<{
+    slug?: readonly string[]
+  }>()
+  expectTypeOf<RouteParams<typeof variadic, '/files/[...path]', 'get'>>().toEqualTypeOf<{
+    path: readonly number[]
+  }>()
+})
