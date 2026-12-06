@@ -176,6 +176,44 @@ defineRoutes({
 })
 ```
 
+#### 可変長パスパラメータ
+
+- `[...slug]`(必須)と `[[...slug]]`(省略可)は `string | number` の配列を受け取る。`type.array(...)` で定義する
+- 要素ごとに `encodeURIComponent` でエンコードして `/` でつなぐ。配列が空または省略されたときは、直前の `/` ごと消える
+- `[[...slug]]` は `type.optional(type.array(...))` でも定義できる。`params` のキーがすべて省略可能なら、`params` 自体も省略できる
+- 可変長は `/` の直後にだけ書ける。`'/a-[...p]'` のようなキーは型エラーになる
+- `[...slug]` に空配列を渡してもエラーにはならない(実行時の検証はしない)
+- baseUrl がなく URL 全体が空になる場合(`'/[[...slug]]'` を省略したときなど)は `'/'` になる
+
+```ts
+const routes = defineRoutes({
+  routes: {
+    '/docs/[[...slug]]': type.route({
+      get: { params: { slug: type.array(type.string) } },
+    }),
+    '/files/[...path]': type.route({
+      get: { params: { path: type.array(type.union([type.string, type.number])) } },
+    }),
+  },
+})
+
+routes['/docs/[[...slug]]']({ params: { slug: ['a', 'b c'] } })
+// => '/docs/a/b%20c'
+
+routes['/docs/[[...slug]]']({ params: { slug: [] } })
+// => '/docs'
+
+routes['/docs/[[...slug]]']()
+// => '/docs'
+
+routes['/files/[...path]']({ params: { path: ['a/b', 1] } })
+// => '/files/a%2Fb/1'
+
+routes['/files/[...path]']()
+//                       ^^
+// エラー: [...path] は省略できない
+```
+
 ### Query Parameters
 
 - 値は `query` に定義する。`string` / `number` / `boolean` と、その配列を指定できる
@@ -269,9 +307,11 @@ routes['/faq']()
 | `type.literal([...])` | 値のユニオン | ✅ | ✅ | ✅ |
 | `type.union([...])` | 要素の型のユニオン | ✅ | ✅ | ✅ |
 | `type.custom<T>()` | `T` | ✅ | ✅ | ✅ |
-| `type.array(T)` | `readonly T[]` | – | ✅ | – |
-| `type.optional(T)` | `T \| undefined`(キーを省略できる) | – | ✅ | ✅ |
+| `type.array(T)` | `readonly T[]` | ✅¹ | ✅ | – |
+| `type.optional(T)` | `T \| undefined`(キーを省略できる) | ✅² | ✅ | ✅ |
 
+- ¹ params では可変長パスパラメータ(`[...x]` / `[[...x]]`)にだけ使える。`T` は `string | number` の部分型
+- ² params では `[[...x]]` の `type.optional(type.array(...))` にだけ使える
 - `type.custom<T>()` では、ブランド型や既存のユニオン型をそのまま使える。`T` は params / hash では `string | number`、query では `string | number | boolean` の部分型にする
 - 実行時に値は検証しない。`type.*` は型のための目印で、実行時はすべて同じ空オブジェクトになる
 
@@ -448,20 +488,20 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | 要素 | 規則 |
 |---|---|
 | baseUrl | キーと連結する。baseUrl が `/` で終わり、キーが `/` で始まるときは baseUrl 末尾の `/` を1つだけ除く(`myapp://` + `/items` → `myapp://items`) |
-| params | `[name]` を `encodeURIComponent(String(値))` に置き換える |
+| params | `[name]` を `encodeURIComponent(String(値))` に置き換える。`[...name]` / `[[...name]]` は要素ごとに同じようにエンコードして `/` でつなぐ。配列が空または省略されたときは、直前の `/` ごと消える(`/docs/[[...slug]]` + `[]` → `/docs`)。ただし `://` の 2 つ目の `/` は消さない(`myapp://` + `/[[...slug]]` + `[]` → `myapp://`)。配列以外の値は何も出力しない |
 | query | `URLSearchParams` で組み立ててキーを並べ替え、空白は `%20` にする。`undefined` のキーと空配列は出力しない。配列は同じキーを繰り返す。何もなければ `?` を付けない |
 | hash | `#` + `encodeURIComponent(String(値))`。`undefined` と空文字のときは付けない |
 
 ## 🚫 Unsupported
 
-- 可変長パスパラメータ(`[...slug]` / `[[...slug]]`)と、省略できるパスパラメータ。`[...slug]` は特別扱いされず、`...slug` という名前の通常のパスパラメータとして扱われる
+- 省略できるパスパラメータ(`[id?]`)
 - `get` / `post` / `put` / `patch` / `delete` / `head` / `options` 以外のメソッド(`trace` など)
 - テスト用の `mock` メソッド
 - URL のパースと、実行時の値の検証
 - キーに `?` を含めること(クエリは `query` に定義する)
 - キーに IPv6 リテラルのホストを書くこと(`http://[::1]/…`)。baseUrl に書けば動く
 
-可変長パスパラメータやテスト用の `mock` が必要なら、[routopia](https://github.com/yKicchan/routopia) の方が合っている。
+テスト用の `mock` が必要なら、[routopia](https://github.com/yKicchan/routopia) の方が合っている。
 
 ## 📊 Benchmark
 

@@ -1,7 +1,7 @@
 import { compileUrl } from './compile-url'
 import type { Method, ParamValue, QueryValue, RouteDef, Routes, RoutesConfig } from './types'
 
-type Params = Record<string, ParamValue>
+type Params = Record<string, ParamValue | readonly ParamValue[]>
 type Query = Record<string, QueryValue>
 
 interface CallArgs {

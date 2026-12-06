@@ -22,7 +22,7 @@ export const union = <const S extends readonly Schema<Scalar>[]>(_schemas: S): S
 /* @__NO_SIDE_EFFECTS__ */
 export const custom = <T extends Scalar>(): Schema<T> => SCHEMA
 
-/** An array for query parameters. */
+/** An array for query parameters and variadic path parameters ([...x] and [[...x]]). */
 /* @__NO_SIDE_EFFECTS__ */
 export const array = <S extends Schema<Scalar>>(_item: S): Schema<readonly Infer<S>[]> => SCHEMA
 

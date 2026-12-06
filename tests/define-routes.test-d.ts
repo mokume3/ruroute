@@ -371,3 +371,83 @@ describe('その他のメソッドと引数', () => {
     r['/tags']({ q: { tags: TAGS } })
   })
 })
+
+describe('可変長パラメータの引数', () => {
+  const variadic = defineRoutes({
+    routes: {
+      '/docs/[[...slug]]': type.route({ get: { params: { slug: type.array(type.string) } } }),
+      '/files/[...path]': type.route({
+        get: { params: { path: type.array(type.union([type.string, type.number])) } },
+      }),
+      '/a/[id]/[[...rest]]': type.route({ get: { params: { id: type.number, rest: type.array(type.string) } } }),
+      '/search/[[...slug]]': type.route({
+        get: { params: { slug: type.array(type.string) }, query: { keyword: type.string } },
+      }),
+      '/opt/[[...slug]]': type.route({ get: { params: { slug: type.optional(type.array(type.string)) } } }),
+    },
+  })
+
+  test('[[...x]] だけのパスは params ごと省略できる', () => {
+    variadic['/docs/[[...slug]]']()
+    variadic['/docs/[[...slug]]']({ p: {} })
+    variadic['/docs/[[...slug]]']({ p: { slug: ['a'] } })
+    variadic['/docs/[[...slug]]']({ params: { slug: [] } })
+  })
+
+  test('[...x] は必須で、空配列は許す', () => {
+    variadic['/files/[...path]']({ p: { path: [] } })
+    variadic['/files/[...path]']({ p: { path: ['a', 1] } })
+    // @ts-expect-error [...path] は必須
+    variadic['/files/[...path]']({ p: {} })
+    // @ts-expect-error params ごと省略できない
+    variadic['/files/[...path]']()
+    // @ts-expect-error 配列でない値
+    variadic['/files/[...path]']({ p: { path: 'a' } })
+  })
+
+  test('通常パラメータがあれば params は省略できない', () => {
+    variadic['/a/[id]/[[...rest]]']({ p: { id: 1 } })
+    variadic['/a/[id]/[[...rest]]']({ p: { id: 1, rest: ['x'] } })
+    // @ts-expect-error id は必須
+    variadic['/a/[id]/[[...rest]]']({ p: { rest: ['x'] } })
+    // @ts-expect-error params ごと省略できない
+    variadic['/a/[id]/[[...rest]]']()
+  })
+
+  test('[[...x]] に必須の query があれば params は省略でき、query は省略できない', () => {
+    variadic['/search/[[...slug]]']({ q: { keyword: 'a' } })
+    variadic['/search/[[...slug]]']({ p: { slug: ['x'] }, q: { keyword: 'a' } })
+    // @ts-expect-error query は必須
+    variadic['/search/[[...slug]]']({ p: { slug: ['x'] } })
+    // @ts-expect-error 引数を省略できない
+    variadic['/search/[[...slug]]']()
+  })
+
+  test('optional(array) で定義した [[...x]] も省略できる', () => {
+    variadic['/opt/[[...slug]]']()
+    variadic['/opt/[[...slug]]']({ p: {} })
+    variadic['/opt/[[...slug]]']({ p: { slug: undefined } })
+    variadic['/opt/[[...slug]]']({ p: { slug: ['a'] } })
+    // @ts-expect-error 配列でない値
+    variadic['/opt/[[...slug]]']({ p: { slug: 'a' } })
+  })
+})
+
+describe('params に undefined を明示した定義', () => {
+  const explicit = defineRoutes({
+    routes: {
+      '/users': type.route({ get: { params: undefined, query: { x: type.string } } }),
+      '/health': type.route({ get: { params: undefined } }),
+    },
+  })
+
+  test('params は渡さなくてよい', () => {
+    explicit['/users']({ q: { x: 'a' } })
+    expectTypeOf(explicit['/users']({ q: { x: 'a' } })).toEqualTypeOf<`/users?x=${string}`>()
+  })
+
+  test('query も hash もなければ引数なしで呼べる', () => {
+    explicit['/health']()
+    expectTypeOf(explicit['/health']()).toEqualTypeOf<'/health'>()
+  })
+})

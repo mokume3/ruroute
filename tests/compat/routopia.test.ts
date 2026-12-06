@@ -3,6 +3,7 @@ import { defineRoutes, type } from '../../src'
 
 // routopia 1.2.3 の src/definitions.test.ts / src/utilities.test.ts から、
 // ruroute が実装している機能に当てはまるテストを翻訳したもの。
+// 「routes: 可変長パラメータ」は routopia 1.2.4 のテストと実行結果に基づく。
 // 各テストのコメントは routopia 側の「describe > it」名。
 
 const routes = defineRoutes({
@@ -253,5 +254,64 @@ describe('routes: custom scheme', () => {
     })
     expect(r['/empty']()).toBe('schema://empty')
     expect(r['/params/[param]']({ p: { param: '1' } })).toBe('schema://params/1')
+  })
+})
+
+describe('routes: 可変長パラメータ', () => {
+  const r = defineRoutes({
+    routes: {
+      '/docs/[[...slug]]': type.route({ get: { params: { slug: type.array(type.string) } } }),
+      '/files/[...path]': type.route({ get: { params: { path: type.array(type.union([type.string, type.number])) } } }),
+      '/b/[[...p]]/edit': type.route({ get: { params: { p: type.array(type.string) } } }),
+      '/params/[param]/[...params1]/[[...params2]]': type.route({
+        get: { params: { param: type.string, params1: type.array(type.string), params2: type.array(type.string) } },
+      }),
+      'schema://params/[...params]': type.route({ get: { params: { params: type.array(type.string) } } }),
+      'schema://params/[[...params]]': type.route({ get: { params: { params: type.array(type.string) } } }),
+    },
+  })
+
+  // routes > パスパラメータが宣言されている場合 > 可変長なパスパラメータを指定して URL を生成できること / 可変長でオプショナルなパスパラメータを指定して URL を生成できること
+  test('要素をエンコードし、それぞれの前に / を付けてつなぐ', () => {
+    expect(r['/docs/[[...slug]]']({ p: { slug: ['a', 'b c'] } })).toBe('/docs/a/b%20c')
+    expect(r['/files/[...path]']({ p: { path: ['a/b', 1] } })).toBe('/files/a%2Fb/1')
+  })
+
+  // routes > パスパラメータが宣言されている場合 > 可変長なパスパラメータを省略して URL を生成できること
+  // 空配列は routopia にテストがなく、routopia 1.2.4 の実行結果に合わせる
+  test('省略・空配列なら直前の / ごと消える', () => {
+    expect(r['/docs/[[...slug]]']()).toBe('/docs')
+    expect(r['/docs/[[...slug]]']({ p: { slug: [] } })).toBe('/docs')
+    expect(r['/files/[...path]']({ p: { path: [] } })).toBe('/files')
+  })
+
+  // routopia にテストはなく、routopia 1.2.4 の実行結果に合わせる
+  test('後ろに続く静的なパスを保つ', () => {
+    expect(r['/b/[[...p]]/edit']({ p: { p: [] } })).toBe('/b/edit')
+    expect(r['/b/[[...p]]/edit']({ p: { p: ['x'] } })).toBe('/b/x/edit')
+  })
+
+  // routes > パスパラメータが宣言されている場合 > パスパラメータはエンコードされること
+  test('通常と可変長が混在するパスをエンコードする', () => {
+    expect(
+      r['/params/[param]/[...params1]/[[...params2]]']({
+        p: { param: 'あ', params1: ['か', 'き'], params2: ['さ', 'し'] },
+      }),
+    ).toBe('/params/%E3%81%82/%E3%81%8B/%E3%81%8D/%E3%81%95/%E3%81%97')
+  })
+
+  // routes: slashes > baseUrl なし > 可変長でオプショナルなパラメータを省略してパスが空になる場合は / を生成すること
+  test('省略してパスが空になるなら /', () => {
+    const root = defineRoutes({
+      routes: { '/[[...params]]': type.route({ get: { params: { params: type.array(type.string) } } }) },
+    })
+    expect(root['/[[...params]]']()).toBe('/')
+  })
+
+  // routes: custom scheme > baseUrl なし > 可変長パラメータがあってもスラッシュが変わらずに URL を生成できること / 可変長でオプショナルなパラメータがあってもスラッシュが変わらずに URL を生成できること / 可変長でオプショナルなパラメータを省略してもスラッシュが変わらずに URL を生成できること
+  test('カスタムスキームの可変長パラメータ', () => {
+    expect(r['schema://params/[...params]']({ p: { params: ['1', '2'] } })).toBe('schema://params/1/2')
+    expect(r['schema://params/[[...params]]']({ p: { params: ['1', '2'] } })).toBe('schema://params/1/2')
+    expect(r['schema://params/[[...params]]']()).toBe('schema://params')
   })
 })

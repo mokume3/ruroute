@@ -1,8 +1,12 @@
 import type { ParamValue, QueryValue } from './types'
 
-type UrlBuilder = (params?: Record<string, ParamValue>, query?: Record<string, QueryValue>, hash?: ParamValue) => string
+type UrlBuilder = (
+  params?: Record<string, ParamValue | readonly ParamValue[]>,
+  query?: Record<string, QueryValue>,
+  hash?: ParamValue,
+) => string
 
-const PARAM = /\[([^\]]+)\]/
+const PARAM = /\/\[\[?\.\.\.([^\]]+)\]\]?|\[([^\]]+)\]/
 /** Matches any character that encodeURIComponent would change. */
 const UNSAFE_COMPONENT = /[^\w.~!*'()-]/
 
@@ -21,7 +25,7 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
   }
 
   // パスの分割は最初の呼び出しまで遅らせる(ルート定義を軽くするため)。
-  // [静的, 名前, 静的, 名前, …, 静的]。baseUrl の [ ] は分割しない
+  // [静的, 可変長名, 通常名, 静的, …, 静的](どちらか一方だけが入る)。baseUrl の [ ] は分割しない
   let parts: string[] | undefined
   return (params, query, hash) => {
     if (parts === undefined) {
@@ -29,9 +33,20 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
       parts[0] = base + parts[0]
     }
     let url = parts[0]
-    for (let i = 1; i < parts.length; i += 2) {
-      url += encodeComponent(params?.[parts[i]] as ParamValue) + parts[i + 1]
+    for (let i = 1; i < parts.length; ) {
+      const variadicName = parts[i++]
+      const name = parts[i++]
+      if (variadicName === undefined) {
+        url += encodeComponent(params?.[name] as ParamValue)
+      } else {
+        const items = params?.[variadicName]
+        if (Array.isArray(items) && items.length) for (const item of items) url += `/${encodeComponent(item)}`
+        // 消した / が :// の 2 つ目なら戻す(myapp:// を myapp:/ にしない)
+        else if (url.endsWith(':/')) url += '/'
+      }
+      url += parts[i++]
     }
+    if (url === '') url = '/'
     return url + stringifyQuery(query) + stringifyHash(hash)
   }
 }
