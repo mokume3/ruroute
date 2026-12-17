@@ -27,7 +27,7 @@
 
 ```bash
 pnpm typecheck # 型チェックを実行
-pnpm lint # biomeチェックを実行
+pnpm lint # oxlint・oxfmt チェックを実行
 pnpm test # テストを実行
 pnpm test:coverage # カバレッジを計測し、100%を確認
 ```
@@ -52,8 +52,8 @@ pnpm test:coverage # カバレッジを計測し、100%を確認
 - **テスト**: `pnpm test` - テストを実行 (Vitest)
 - **カバレッジ**: `pnpm test:coverage` - カバレッジを計測し、100%であることを確認
 - **型チェック**: `pnpm typecheck` - tsc
-- **Lint/フォーマット**: `pnpm lint` - biome check
-- **Lint/フォーマット 確定**: `pnpm lint:fix` - biome check --write
+- **Lint/フォーマット**: `pnpm lint` - oxlint + oxfmt --check
+- **Lint/フォーマット 確定**: `pnpm lint:fix` - oxlint --fix + oxfmt
 - **不要処理削除**: `pnpm knip` - 未使用のコードを削除するためのツール
 
 ## パフォーマンス

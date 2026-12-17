@@ -1,9 +1,13 @@
 pre-commit:
   parallel: true
   jobs:
-    - name: biome
-      glob: "*.{ts,js,json,jsonc,yml,yaml}"
-      run: pnpm biome check --write --no-errors-on-unmatched {staged_files}
+    - name: oxlint
+      glob: '*.{ts,js}'
+      run: pnpm oxlint --fix {staged_files}
+      stage_fixed: true
+    - name: oxfmt
+      glob: '*.{ts,js,json,jsonc,yml,yaml}'
+      run: pnpm oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     - name: typecheck
       run: pnpm typecheck

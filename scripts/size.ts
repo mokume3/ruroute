@@ -38,7 +38,7 @@ async function bundle(entry: string, outDir: string, minify: boolean) {
 const rows: string[] = []
 let limitedMinifiedBytes = Number.NaN
 for (const [label, entry] of Object.entries(ENTRIES)) {
-  const outDir = join(OUT_DIR, label.replace(/\W+/g, '-'))
+  const outDir = join(OUT_DIR, label.replaceAll(/\W+/g, '-'))
   const raw = await bundle(entry, join(outDir, 'raw'), false)
   const code = await bundle(entry, join(outDir, 'min'), true)
   if (label === LIMITED_LABEL) limitedMinifiedBytes = code.length
