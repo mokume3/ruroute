@@ -33,7 +33,7 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
       parts[0] = base + parts[0]
     }
     let url = parts[0]
-    for (let i = 1; i < parts.length; ) {
+    for (let i = 1; i < parts.length;) {
       const variadicName = parts[i++]
       const name = parts[i++]
       if (variadicName === undefined) {
