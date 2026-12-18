@@ -187,4 +187,10 @@ describe('クエリのデフォルト値', () => {
     expect(paged['/users'].post).not.toBe(paged['/users'])
     expect(paged['/posts'].delete).not.toBe(paged['/posts'])
   })
+
+  test('__proto__ を自分のキーに持つクエリも、デフォルト値のないときと同じく出力する', () => {
+    const query = JSON.parse('{"__proto__":"x","keyword":"a"}')
+    expect(paged['/users']({ query })).toBe('https://api.example.com/users?__proto__=x&keyword=a&page=1')
+    expect(paged['/users'].post({ query })).toBe('https://api.example.com/users?__proto__=x&keyword=a')
+  })
 })

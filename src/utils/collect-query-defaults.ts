@@ -6,10 +6,7 @@ export const collectQueryDefaults = (method: MethodDef | Empty | undefined): Que
   const query = method?.query
   for (const key in query) {
     const value = query[key].default
-    if (value !== undefined) {
-      defaults ??= {}
-      defaults[key] = value
-    }
+    if (value !== undefined) (defaults ??= Object.create(null))[key] = value
   }
   return defaults
 }
