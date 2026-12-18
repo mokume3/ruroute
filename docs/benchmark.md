@@ -182,14 +182,14 @@ ID やスラッグのように変換が要らない値では 1.6〜1.7 倍にな
 
 | bundle | unminified (B) | minified (B) | gzip (B) | brotli (B) |
 |---|---:|---:|---:|---:|
-| ruroute (all exports) | 5322 | 1965 | 1062 | 948 |
+| ruroute (all exports) | 5319 | 1982 | 1066 | 951 |
 | routopia (all exports) | 2398 | 1894 | 791 | 707 |
-| ruroute (usage) | 4590 | 1828 | 984 | 890 |
+| ruroute (usage) | 4587 | 1845 | 988 | 892 |
 | routopia (usage) | 2782 | 2140 | 889 | 794 |
 
 unminified は minify せずにバンドルしたサイズ(gzip / brotli は minified から計算)。ruroute の配布物は minify しておらず JSDoc コメントも残るため、unminified では大きく出る。routopia の配布物はもともと minify 済みで、unminified の値はそれをバンドラが整形し直したもの。そのため unminified どうしの比較は、利用者のバンドルサイズの比較としてはあまり意味がない(利用者側で minify すれば minified の列になる)。
 
-ruroute の 2 行は 2026-12-19 に tsdown 0.23.10 で計測した値で、クエリのデフォルト値(`type.withDefault`)を含む。usage は 3 ルートのうち 1 つのクエリに `type.withDefault` を使っている。同じ日に計測した `6fe317e`(デフォルト値の追加前)では all exports が 4007 / 1572 / 902 / 795 B、usage が 3265 / 1439 / 817 / 748 B で、デフォルト値の追加で all exports は minified 393 B・gzip 160 B・brotli 153 B、usage は 389 / 167 / 142 B 増えた。これに合わせて、`pnpm size` の上限を 1,500 B から 1,850 B に上げた。usage は minified では routopia より小さいままだが、gzip / brotli は routopia より大きくなった。all exports は minified も routopia より大きい。
+ruroute の 2 行は 2026-12-19 に tsdown 0.23.10 で計測した値で、クエリのデフォルト値(`type.withDefault`)を含む。usage は 3 ルートのうち 1 つのクエリに `type.withDefault` を使っている。同じ日に計測した `6fe317e`(デフォルト値の追加前)では all exports が 4007 / 1572 / 902 / 795 B、usage が 3265 / 1439 / 817 / 748 B で、デフォルト値の追加で all exports は minified 410 B・gzip 164 B・brotli 156 B、usage は 406 / 171 / 144 B 増えた。これに合わせて、`pnpm size` の上限を 1,500 B から 1,850 B に上げた。usage は minified では routopia より小さいままだが、gzip / brotli は routopia より大きくなった。all exports は minified も routopia より大きい。
 
 2026-11-13 に tsdown 0.23.7 で計測した値(`@__NO_SIDE_EFFECTS__` の付与後、可変長パスパラメータへの対応前)は all exports が 3444 / 1355 / 822 / 721 B、usage が 2753 / 1222 / 739 / 659 B で、2026-12-01 の再計測と 2026-12-05 の tsdown 0.23.8 での再計測でも同じだった。routopia の 2 行は 2026-12-05 と 2026-12-19 の再計測でも同じだった。routopia の 2 行は 2026-12-01 に 1.2.4 で計測した値。1.2.3(2026-11-06 計測、2026-12-01 の再計測でも同じ)では all exports が 2207 / 1729 / 725 / 638 B、usage が 2591 / 1975 / 821 / 725 B だった。
 
@@ -212,7 +212,7 @@ fast path の導入前は all exports が 3082 / 1357 / 811 / 714 B、usage が 
 
 ## ツリーシェイキング
 
-`pnpm check:treeshake` で、配布物から未使用の `type.*` が除去されることを確認できる。`type.empty` / `type.route` / `type.number` だけを使った場合に、`boolean` / `literal` / `union` / `custom` / `array` / `optional` / `withDefault` の名前がバンドルに残らないことを検証する(残っていれば名前空間オブジェクトのキーとして出る)。加えて、ルート定義を export したモジュールから別の値だけを使った場合に、ルート定義と ruroute の実行時コードがバンドルに残らないことも検証する(`defineRoutes` と `type.*` の関数に `@__NO_SIDE_EFFECTS__` を付けている。付ける前は 1161 B 残っていた)。今回(2026-12-19)の出力は `tree-shaking OK (一部の type.* だけを使う: 1669 B, 使わないルート定義: 38 B minified)`。同じ日の `6fe317e` では 1317 B で、`type.withDefault` を使わなくても、`defineRoutes` がデフォルト値を集めて補う処理の分(352 B)が残る。2026-12-05 までの 1100 B には注釈コメント 86 B を含む(注釈を付ける前は 1014 B)(fast path の導入前は 1000 B、`5fb7375` では 1034 B)。
+`pnpm check:treeshake` で、配布物から未使用の `type.*` が除去されることを確認できる。`type.empty` / `type.route` / `type.number` だけを使った場合に、`boolean` / `literal` / `union` / `custom` / `array` / `optional` / `withDefault` の名前がバンドルに残らないことを検証する(残っていれば名前空間オブジェクトのキーとして出る)。加えて、ルート定義を export したモジュールから別の値だけを使った場合に、ルート定義と ruroute の実行時コードがバンドルに残らないことも検証する(`defineRoutes` と `type.*` の関数に `@__NO_SIDE_EFFECTS__` を付けている。付ける前は 1161 B 残っていた)。今回(2026-12-19)の出力は `tree-shaking OK (一部の type.* だけを使う: 1686 B, 使わないルート定義: 38 B minified)`。同じ日の `6fe317e` では 1317 B で、`type.withDefault` を使わなくても、`defineRoutes` がデフォルト値を集めて補う処理の分(369 B)が残る。2026-12-05 までの 1100 B には注釈コメント 86 B を含む(注釈を付ける前は 1014 B)(fast path の導入前は 1000 B、`5fb7375` では 1034 B)。
 
 ## 型チェックの負荷
 
