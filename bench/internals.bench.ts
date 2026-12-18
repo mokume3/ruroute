@@ -30,6 +30,21 @@ const buildStaticRoutes = () => {
 const paramRoutes = buildParamRoutes()
 const staticRoutes = buildStaticRoutes()
 
+const buildMultiMethodRoute = () =>
+  route({
+    get: { params: { id: number } },
+    put: { params: { id: number } },
+    delete: { params: { id: number } },
+  })
+
+const buildMultiMethodRoutes = () => {
+  const routes: Record<ParamPath, ReturnType<typeof buildMultiMethodRoute>> = {}
+  for (const path of PARAM_PATHS) routes[path] = buildMultiMethodRoute()
+  return routes
+}
+
+const multiMethodRoutes = buildMultiMethodRoutes()
+
 test(`ルート定義の内訳(${ROUTE_COUNT} ルート)`, async ({ bench }) => {
   await bench.compare(
     bench('設定オブジェクトの構築(type.route)', () => {
@@ -40,6 +55,9 @@ test(`ルート定義の内訳(${ROUTE_COUNT} ルート)`, async ({ bench }) => 
     }),
     bench('defineRoutes だけ(type.empty)', () => {
       defineRoutes({ routes: staticRoutes })
+    }),
+    bench('defineRoutes だけ(get / put / delete)', () => {
+      defineRoutes({ routes: multiMethodRoutes })
     }),
   )
 })
@@ -86,6 +104,15 @@ const routes = defineRoutes({
           k8: optionalString,
           k9: optionalString,
           tags: type.optional(type.array(type.string)),
+        },
+      },
+    }),
+    '/paged': route({
+      get: {
+        query: {
+          page: type.withDefault(number, 1),
+          limit: type.withDefault(number, 20),
+          keyword: optionalString,
         },
       },
     }),
@@ -156,6 +183,21 @@ test('クエリの形', async ({ bench }) => {
     }),
     bench(`配列(${LONG_ARRAY_LENGTH} 要素)`, () => {
       search({ q: { tags: LONG_ARRAY } })
+    }),
+  )
+})
+
+test('クエリのデフォルト値', async ({ bench }) => {
+  const paged = routes['/paged']
+  await bench.compare(
+    bench('すべてデフォルト値', () => {
+      paged()
+    }),
+    bench('1 キーを渡す', () => {
+      paged({ q: { keyword: 'v0' } })
+    }),
+    bench('デフォルト値を上書き', () => {
+      paged({ q: { page: 2, limit: 50 } })
     }),
   )
 })

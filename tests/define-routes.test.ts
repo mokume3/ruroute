@@ -23,6 +23,12 @@ describe('defineRoutes', () => {
     expect(routes['/health'].get()).toBe('https://api.example.com/health')
   })
 
+  test('デフォルト値がなければ、メソッドの関数はルートの関数と同じ', () => {
+    expect(routes['/users'].get).toBe(routes['/users'])
+    expect(routes['/users'].post).toBe(routes['/users'])
+    expect(routes['/users/[id]'].delete).toBe(routes['/users/[id]'])
+  })
+
   test('メソッドごとに呼び出せる', () => {
     expect(routes['/users'].post()).toBe('https://api.example.com/users')
     expect(routes['/users/[id]'].delete({ params: { id: 1 } })).toBe('https://api.example.com/users/1')
@@ -143,5 +149,42 @@ describe('絶対 URL のキー', () => {
     expect(r['/search']({ q: {} })).toBe('/search')
     expect(r['/search']({ q: { page: undefined, tag: [] } })).toBe('/search')
     expect(r['/search']({ q: { tag: ['b', 'a'] } })).toBe('/search?tag=b&tag=a')
+  })
+})
+
+describe('クエリのデフォルト値', () => {
+  const paged = defineRoutes({
+    baseUrl: 'https://api.example.com',
+    routes: {
+      '/users': type.route({
+        get: { query: { page: type.withDefault(type.number, 1), keyword: type.optional(type.string) } },
+        post: { query: { dryRun: type.optional(type.boolean) } },
+        put: { query: { limit: type.withDefault(type.number, 10) } },
+      }),
+      '/posts': type.route({
+        get: { query: { page: type.optional(type.number) } },
+        delete: { query: { force: type.withDefault(type.boolean, false) } },
+      }),
+    },
+  })
+
+  test('直接呼び出しと get は get のデフォルト値を使う', () => {
+    expect(paged['/users']()).toBe('https://api.example.com/users?page=1')
+    expect(paged['/users'].get()).toBe('https://api.example.com/users?page=1')
+    expect(paged['/users']({ q: { keyword: 'a' } })).toBe('https://api.example.com/users?keyword=a&page=1')
+    expect(paged['/users']({ query: { page: 2 } })).toBe('https://api.example.com/users?page=2')
+  })
+
+  test('メソッドごとに自分のデフォルト値だけを使う', () => {
+    expect(paged['/users'].post()).toBe('https://api.example.com/users')
+    expect(paged['/users'].put()).toBe('https://api.example.com/users?limit=10')
+    expect(paged['/posts']()).toBe('https://api.example.com/posts')
+    expect(paged['/posts'].delete()).toBe('https://api.example.com/posts?force=false')
+  })
+
+  test('デフォルト値の有無が GET と違うメソッドは別の関数になる', () => {
+    expect(paged['/users'].get).toBe(paged['/users'])
+    expect(paged['/users'].post).not.toBe(paged['/users'])
+    expect(paged['/posts'].delete).not.toBe(paged['/posts'])
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
-import { defineRoutes, type } from '../src'
+import { defineRoutes, type RouteQuery, type } from '../src'
 
 // 実行時の URL が推論した返り値の型に収まることを確かめる。
 // expected は url の型に代入できなければ型エラーになり(tsc で検査)、実行時は url と一致しなければ失敗する
@@ -203,5 +203,52 @@ describe('可変長パラメータ', () => {
     })
     check(extraBracket['/x/[...a]]']({ p: { a: ['b'] } }), '/x/b')
     expectTypeOf(extraBracket['/x/[...a]]']({ p: { a: ['b'] } })).toEqualTypeOf<'/x' | `/x/${string}`>()
+  })
+})
+
+describe('クエリのデフォルト値', () => {
+  const defaults = defineRoutes({
+    routes: {
+      '/users': type.route({
+        get: {
+          query: {
+            page: type.withDefault(type.number, 1),
+            sort: type.withDefault(type.literal(['name', 'date']), 'name'),
+            keyword: type.optional(type.string),
+          },
+        },
+      }),
+      '/tags': type.route({ get: { query: { tags: type.withDefault(type.array(type.string), ['a', 'b']) } } }),
+    },
+  })
+
+  test('省略したデフォルト値のキーも常に付く', () => {
+    check(defaults['/users'](), '/users?page=1&sort=name')
+    expectTypeOf(defaults['/users']()).toEqualTypeOf<`/users?page=${number}&sort=${string}`>()
+  })
+
+  test('渡したキーとデフォルト値のキーをキー順に並べる', () => {
+    check(defaults['/users']({ q: { keyword: 'x', page: 3 } }), '/users?keyword=x&page=3&sort=name')
+    expectTypeOf(
+      defaults['/users']({ q: { keyword: 'x' } }),
+    ).toEqualTypeOf<`/users?keyword=${string}&page=${number}&sort=${string}`>()
+  })
+
+  test('undefined を渡したキーもデフォルト値になる', () => {
+    check(defaults['/users']({ q: { page: undefined } }), '/users?page=1&sort=name')
+    expectTypeOf(defaults['/users']({ q: { page: undefined } })).toEqualTypeOf<`/users?page=${number}&sort=${string}`>()
+  })
+
+  test('省略できるキーを持つ変数を渡しても、デフォルト値のキーは常に付く', () => {
+    const query: RouteQuery<typeof defaults, '/users', 'get'> = { keyword: 'x' }
+    check(defaults['/users']({ q: query }), '/users?keyword=x&page=1&sort=name')
+    expectTypeOf(defaults['/users']({ q: query })).toEqualTypeOf<
+      `/users?page=${number}&sort=${string}` | `/users?keyword=${string}&page=${number}&sort=${string}`
+    >()
+  })
+
+  test('配列のデフォルト値と、空配列を渡したとき', () => {
+    check(defaults['/tags'](), '/tags?tags=a&tags=b')
+    check(defaults['/tags']({ q: { tags: [] } }), '/tags')
   })
 })

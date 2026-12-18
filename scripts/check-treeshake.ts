@@ -6,7 +6,7 @@ const OUT_DIR = 'node_modules/.cache/treeshake'
 // 利用者が一部の type.* だけを使ったとき、使っていないマーカーが
 // dist からバンドルに残らないことを確認する
 const PARTIAL_USE_ENTRY = 'bench/size/ruroute-treeshake.ts'
-const UNUSED_EXPORTS = ['boolean', 'literal', 'union', 'custom', 'array', 'optional']
+const UNUSED_EXPORTS = ['boolean', 'literal', 'union', 'custom', 'array', 'optional', 'withDefault']
 // 利用者がルート定義を export したが使わなかったとき、定義ごと消えることを確認する。
 // 残るのは使った側の数十 B だけで、ruroute の実行時コード(約 1 KB)が入れば超える
 const UNUSED_ROUTES_ENTRY = 'bench/size/ruroute-unused-routes.ts'
