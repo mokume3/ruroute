@@ -1,6 +1,7 @@
 export { defineRoutes } from './define-routes'
 export * as type from './type'
 export type {
+  DefaultSchema,
   Empty,
   Infer,
   Route,

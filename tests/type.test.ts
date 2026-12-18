@@ -27,3 +27,8 @@ test('type.route(methods) はメソッド定義を保持する', () => {
   const methods = { get: type.empty, post: { query: { a: type.string } } }
   expect(type.route(methods)).toStrictEqual({ kind: 'route', methods })
 })
+
+test('type.withDefault はデフォルト値を持つ', () => {
+  expect(type.withDefault(type.number, 1)).toStrictEqual({ default: 1 })
+  expect(type.withDefault(type.array(type.string), ['a', 'b'])).toStrictEqual({ default: ['a', 'b'] })
+})

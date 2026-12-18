@@ -6,6 +6,8 @@ export type ParamValue = string | number
 export type Scalar = string | number | boolean
 /** A value allowed in query parameters. */
 export type QueryValue = Scalar | readonly Scalar[] | undefined
+/** A query object passed at call time or collected as defaults. */
+export type Query = Record<string, QueryValue>
 
 /** A marker returned by type.*. T is a phantom type with no runtime representation. */
 export interface Schema<T = unknown> {
@@ -18,15 +20,30 @@ export type Infer<S> = S extends Schema<infer T> ? T : never
 /** The marker returned by type.empty. */
 export interface Empty {
   readonly kind: 'empty'
+  readonly query?: undefined
 }
 
 export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
 
-type ParamsDef = Record<string, Schema<ParamValue> | Schema<readonly ParamValue[] | undefined>>
-type QueryDef = Record<string, Schema<QueryValue>>
-type HashDef = Schema<ParamValue | undefined>
+/** A marker returned by type.withDefault. The key can be omitted, and then D is used. */
+export interface DefaultSchema<T = unknown, D extends T = T> extends Schema<T | undefined> {
+  readonly default: D
+}
 
-interface MethodDef {
+/** Rejects type.withDefault where default values are not supported. */
+interface WithoutDefault {
+  readonly default?: never
+}
+
+interface QuerySchema extends Schema<QueryValue> {
+  readonly default?: Scalar | readonly Scalar[]
+}
+
+type ParamsDef = Record<string, Schema<ParamValue> | (Schema<readonly ParamValue[] | undefined> & WithoutDefault)>
+type QueryDef = Record<string, QuerySchema>
+type HashDef = Schema<ParamValue | undefined> & WithoutDefault
+
+export interface MethodDef {
   readonly params?: ParamsDef
   readonly query?: QueryDef
   readonly hash?: HashDef
@@ -294,7 +311,31 @@ type HashString<H> = [H] extends [never]
         ? '' | `#${string}`
         : `#${string}`
 
-type QuerySuffix<D, Q> = D extends { readonly query: QueryDef } ? QueryString<Q> : ''
+/** Keys of query definition Q that have a default value, mapped to the default's type. */
+type QueryDefaults<Q> = {
+  [K in keyof Q as Q[K] extends DefaultSchema ? K : never]: Q[K] extends DefaultSchema<unknown, infer V> ? V : never
+}
+
+/** The value a defaulted key takes: the default when the given value is missing or undefined. */
+type DefaultedValue<V, Default> = [Exclude<V, undefined>] extends [never]
+  ? Default
+  : undefined extends V
+    ? Exclude<V, undefined> | Default
+    : V
+
+/** The query that reaches the URL: Q with the defaults filled in. */
+type QueryWithDefaults<Q, Defaults> = ([Q] extends [never] ? Record<never, never> : Q) extends infer Given
+  ? Simplify<
+      { [K in keyof Given as K extends keyof Defaults ? never : K]: Given[K] } & {
+        [K in keyof Defaults]-?: DefaultedValue<K extends keyof Given ? Given[K] : undefined, Defaults[K]>
+      }
+    >
+  : never
+
+/** Definitions without defaults skip QueryWithDefaults, which keeps their type checking as before. */
+type QuerySuffix<D, Q> = D extends { readonly query: infer QD extends QueryDef }
+  ? QueryString<[Extract<QD[keyof QD], DefaultSchema>] extends [never] ? Q : QueryWithDefaults<Q, QueryDefaults<QD>>>
+  : ''
 type HashSuffix<D, H> = D extends { readonly hash: HashDef } ? HashString<H> : ''
 
 type UrlResult<

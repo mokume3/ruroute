@@ -70,8 +70,8 @@
     "routopia": "1.2.4",
     "tsdown": "^0.23.10",
     "tsrs": "7.1.0-rc.5",
-    "typescript": "7.1.1-rc",
+    "typescript": "7.1.2",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.30.1"
 }

@@ -5,7 +5,7 @@ const routes = defineRoutes({
   routes: {
     '/health': type.empty,
     '/users': type.route({
-      get: { query: { page: type.optional(type.number) } },
+      get: { query: { page: type.optional(type.number), limit: type.withDefault(type.number, 20) } },
       post: type.empty,
     }),
     '/users/[id]': type.route({

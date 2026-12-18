@@ -218,9 +218,11 @@ routes['/files/[...path]']()
 
 - Define the values in `query`. `string` / `number` / `boolean` and arrays of them can be used
 - Keys wrapped in `type.optional(...)` can be omitted when calling
+- Keys wrapped in `type.withDefault(T, value)` can also be omitted. When omitted or `undefined`, `value` is used
 - If there are no required keys, the argument itself can be omitted
 - Passing a key that isn't defined is a type error
-- Arrays repeat the key (`tags=a&tags=b`). `undefined` keys and empty arrays are not output
+- Arrays repeat the key (`tags=a&tags=b`). `undefined` keys (except `type.withDefault` keys, which output their default) and empty arrays are not output
+- Keys with `type.withDefault` always appear in the return type
 
 ```ts
 import { defineRoutes, type } from 'ruroute'
@@ -256,6 +258,29 @@ routes['/search']({ query: { q: 'url', sort: 'new' } })
 
 routes['/posts']()
 // => '/posts'
+```
+
+```ts
+import { defineRoutes, type } from 'ruroute'
+
+const routes = defineRoutes({
+  routes: {
+    '/users': type.route({
+      get: {
+        query: {
+          page: type.withDefault(type.number, 1),
+          sort: type.withDefault(type.literal(['name', 'date']), 'name'),
+        },
+      },
+    }),
+  },
+})
+
+routes['/users']()
+// => '/users?page=1&sort=name'
+
+routes['/users']({ query: { page: 3 } })
+// => '/users?page=3&sort=name'
 ```
 
 > [!TIP]
@@ -309,11 +334,13 @@ routes['/faq']()
 | `type.custom<T>()` | `T` | ✅ | ✅ | ✅ |
 | `type.array(T)` | `readonly T[]` | ✅¹ | ✅ | – |
 | `type.optional(T)` | `T \| undefined` (the key can be omitted) | ✅² | ✅ | ✅ |
+| `type.withDefault(T, value)` | `T \| undefined` (the key can be omitted, and `value` is used) | – | ✅ | – |
 
 - ¹ In params, only for variadic path params (`[...x]` / `[[...x]]`). `T` must be a subtype of `string | number`
 - ² In params, only as `type.optional(type.array(...))` for `[[...x]]`
 - `type.custom<T>()` lets you use branded types or existing union types as they are. `T` must be a subtype of `string | number` for params / hash, and of `string | number | boolean` for query
-- Values are not validated at runtime. `type.*` are markers for types only, and at runtime they are all the same empty object
+- `type.withDefault` cannot be combined with `type.optional`, since the key can already be omitted. `value` must match `T`
+- Values are not validated at runtime. `type.*` are markers for types only, and at runtime they are all the same empty object, except `type.withDefault`, which holds its default value
 
 ```ts
 import { defineRoutes, type } from 'ruroute'
