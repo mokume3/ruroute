@@ -1,9 +1,7 @@
-Language: [🇺🇸](./README.md) [🇯🇵](./README.ja.md)
+Language: [英語](./README.md) | [日本語](./README.ja.md)
 
 [![GitHub Release](https://img.shields.io/github/v/release/mokume3/ruroute)](https://github.com/mokume3/ruroute/releases)
 [![license](https://img.shields.io/github/license/mokume3/ruroute)](https://github.com/mokume3/ruroute/blob/main/LICENSE)
-[![minzip](https://badgen.net/bundlephobia/minzip/ruroute)](https://bundlephobia.com/package/ruroute)
-[![dependencies](https://badgen.net/bundlephobia/dependency-count/ruroute)](https://bundlephobia.com/package/ruroute)
 [![CI](https://github.com/mokume3/ruroute/actions/workflows/ci.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/ci.yml)
 [![Publish](https://github.com/mokume3/ruroute/actions/workflows/publish.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/publish.yml)
 [![Deploy](https://github.com/mokume3/ruroute/actions/workflows/deploy.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/deploy.yml)
@@ -38,11 +36,19 @@ import { defineRoutes, type } from 'ruroute'
 export const routes = defineRoutes({
   routes: {
     '/users': type.route({
-      get: { query: { page: type.optional(type.number) } },
+      get: {
+        query: {
+          page: type.optional(type.number),
+        },
+      },
       post: type.empty,
     }),
     '/users/[id]': type.route({
-      get: { params: { id: type.number } },
+      get: {
+        params: {
+          id: type.number,
+        },
+      },
     }),
   },
 })
@@ -218,9 +224,11 @@ routes['/files/[...path]']()
 
 - 値は `query` に定義する。`string` / `number` / `boolean` と、その配列を指定できる
 - `type.optional(...)` で包んだキーは、呼び出し時に省略できる
+- `type.withDefault(T, value)` で包んだキーも省略できる。省略したときと `undefined` のときは `value` になる
 - 必須のキーがなければ、引数そのものを省略できる
 - 定義にないキーを渡すと型エラーになる
-- 配列は同じキーを繰り返す(`tags=a&tags=b`)。`undefined` のキーと空配列は出力しない
+- 配列は同じキーを繰り返す(`tags=a&tags=b`)。`undefined` のキー(`type.withDefault` のキーはデフォルト値を出力する)と空配列は出力しない
+- `type.withDefault` のキーは、返り値の型に常に含まれる
 
 ```ts
 import { defineRoutes, type } from 'ruroute'
@@ -256,6 +264,29 @@ routes['/search']({ query: { q: 'url', sort: 'new' } })
 
 routes['/posts']()
 // => '/posts'
+```
+
+```ts
+import { defineRoutes, type } from 'ruroute'
+
+const routes = defineRoutes({
+  routes: {
+    '/users': type.route({
+      get: {
+        query: {
+          page: type.withDefault(type.number, 1),
+          sort: type.withDefault(type.literal(['name', 'date']), 'name'),
+        },
+      },
+    }),
+  },
+})
+
+routes['/users']()
+// => '/users?page=1&sort=name'
+
+routes['/users']({ query: { page: 3 } })
+// => '/users?page=3&sort=name'
 ```
 
 > [!TIP]
@@ -309,11 +340,13 @@ routes['/faq']()
 | `type.custom<T>()` | `T` | ✅ | ✅ | ✅ |
 | `type.array(T)` | `readonly T[]` | ✅¹ | ✅ | – |
 | `type.optional(T)` | `T \| undefined`(キーを省略できる) | ✅² | ✅ | ✅ |
+| `type.withDefault(T, value)` | `T \| undefined`(キーを省略でき、省略時は `value`) | – | ✅ | – |
 
 - ¹ params では可変長パスパラメータ(`[...x]` / `[[...x]]`)にだけ使える。`T` は `string | number` の部分型
 - ² params では `[[...x]]` の `type.optional(type.array(...))` にだけ使える
 - `type.custom<T>()` では、ブランド型や既存のユニオン型をそのまま使える。`T` は params / hash では `string | number`、query では `string | number | boolean` の部分型にする
-- 実行時に値は検証しない。`type.*` は型のための目印で、実行時はすべて同じ空オブジェクトになる
+- `type.withDefault` はそれだけでキーを省略できるので、`type.optional` とは組み合わせない。`value` は `T` に合う値にする
+- 実行時に値は検証しない。`type.*` は型のための目印で、実行時はすべて同じ空オブジェクトになる。ただし `type.withDefault` はデフォルト値を持つ
 
 ```ts
 import { defineRoutes, type } from 'ruroute'
@@ -492,34 +525,9 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | query | `URLSearchParams` で組み立ててキーを並べ替え、空白は `%20` にする。`undefined` のキーと空配列は出力しない。配列は同じキーを繰り返す。何もなければ `?` を付けない |
 | hash | `#` + `encodeURIComponent(String(値))`。`undefined` と空文字のときは付けない |
 
-## 🚫 Unsupported
-
-- 省略できるパスパラメータ(`[id?]`)
-- `get` / `post` / `put` / `patch` / `delete` / `head` / `options` 以外のメソッド(`trace` など)
-- テスト用の `mock` メソッド
-- URL のパースと、実行時の値の検証
-- キーに `?` を含めること(クエリは `query` に定義する)
-- キーに IPv6 リテラルのホストを書くこと(`http://[::1]/…`)。baseUrl に書けば動く
-
-テスト用の `mock` が必要なら、[routopia](https://github.com/yKicchan/routopia) の方が合っている。
-
 ## 📊 Benchmark
 
-[routopia](https://github.com/yKicchan/routopia) 1.2.4 との比較(2026-12-05 計測)。計測方法と詳細は [docs/benchmark.md](./docs/benchmark.md) を参照。
-
-| ケース | ruroute / routopia |
-|---|---:|
-| パラメータなし | 9.13x |
-| パスパラメータ + hash | 9.05x |
-| クエリ(配列を含む) | 2.65x |
-| params + query + hash | 2.79x |
-| 絶対 URL のキー | 9.97x |
-| ルート定義(100 ルート) | 4.06x |
-
-| バンドル(3ルートを定義して4回呼び出す) | minified | gzip | brotli |
-|---|---:|---:|---:|
-| ruroute | 1,222 B | 739 B | 659 B |
-| routopia | 2,140 B | 889 B | 794 B |
+[docs/benchmark.md](./docs/benchmark.md) を参照。
 
 ## 📝 License
 

@@ -231,3 +231,11 @@ test('RouteParams は [[...x]] のキーを省略可能にする', () => {
     path: readonly number[]
   }>()
 })
+
+test('withDefault のキーは RouteQuery で省略でき、RouteUrl では常に付く', () => {
+  const paged = defineRoutes({
+    routes: { '/users': type.route({ get: { query: { page: type.withDefault(type.number, 1) } } }) },
+  })
+  expectTypeOf<RouteQuery<typeof paged, '/users', 'get'>>().toEqualTypeOf<{ page?: number | undefined }>()
+  expectTypeOf<RouteUrl<typeof paged, '/users', 'get'>>().toEqualTypeOf<`/users?page=${number}`>()
+})

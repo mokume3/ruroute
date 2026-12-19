@@ -1,10 +1,8 @@
-import type { ParamValue, QueryValue } from './types'
+import type { ParamValue, Params, Query } from './types'
 
-type UrlBuilder = (
-  params?: Record<string, ParamValue | readonly ParamValue[]>,
-  query?: Record<string, QueryValue>,
-  hash?: ParamValue,
-) => string
+export interface UrlBuilder {
+  (params?: Params, query?: Query, hash?: ParamValue): string
+}
 
 const PARAM = /\/\[\[?\.\.\.([^\]]+)\]\]?|\[([^\]]+)\]/
 /** Matches any character that encodeURIComponent would change. */
@@ -51,7 +49,7 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
   }
 }
 
-function stringifyQuery(query: Record<string, QueryValue> | undefined) {
+function stringifyQuery(query: Query | undefined) {
   if (query == null) return ''
   let search: URLSearchParams | undefined
   let needsSort = false

@@ -13,7 +13,7 @@ const OUT_DIR = 'node_modules/.cache/size'
 // all exports は名前空間オブジェクトのヘルパを含み、バンドラの更新だけで数十 B 動く。
 // このヘルパは利用者のバンドルには入らないため、上限は usage で判定する
 const LIMITED_LABEL = 'ruroute (usage)'
-const MAX_MINIFIED_BYTES = 1500
+const MAX_MINIFIED_BYTES = 1850
 
 async function bundle(entry: string, outDir: string, minify: boolean) {
   rmSync(outDir, { recursive: true, force: true })

@@ -1,9 +1,7 @@
-Language: [🇺🇸](./README.md) [🇯🇵](./README.ja.md)
+Language: [English](./README.md) | [Japanese](./README.ja.md)
 
 [![GitHub Release](https://img.shields.io/github/v/release/mokume3/ruroute)](https://github.com/mokume3/ruroute/releases)
 [![license](https://img.shields.io/github/license/mokume3/ruroute)](https://github.com/mokume3/ruroute/blob/main/LICENSE)
-[![minzip](https://badgen.net/bundlephobia/minzip/ruroute)](https://bundlephobia.com/package/ruroute)
-[![dependencies](https://badgen.net/bundlephobia/dependency-count/ruroute)](https://bundlephobia.com/package/ruroute)
 [![CI](https://github.com/mokume3/ruroute/actions/workflows/ci.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/ci.yml)
 [![Publish](https://github.com/mokume3/ruroute/actions/workflows/publish.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/publish.yml)
 [![Deploy](https://github.com/mokume3/ruroute/actions/workflows/deploy.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/deploy.yml)
@@ -38,11 +36,19 @@ import { defineRoutes, type } from 'ruroute'
 export const routes = defineRoutes({
   routes: {
     '/users': type.route({
-      get: { query: { page: type.optional(type.number) } },
+      get: {
+        query: {
+          page: type.optional(type.number),
+        },
+      },
       post: type.empty,
     }),
     '/users/[id]': type.route({
-      get: { params: { id: type.number } },
+      get: {
+        params: {
+          id: type.number,
+        },
+      },
     }),
   },
 })
@@ -218,9 +224,11 @@ routes['/files/[...path]']()
 
 - Define the values in `query`. `string` / `number` / `boolean` and arrays of them can be used
 - Keys wrapped in `type.optional(...)` can be omitted when calling
+- Keys wrapped in `type.withDefault(T, value)` can also be omitted. When omitted or `undefined`, `value` is used
 - If there are no required keys, the argument itself can be omitted
 - Passing a key that isn't defined is a type error
-- Arrays repeat the key (`tags=a&tags=b`). `undefined` keys and empty arrays are not output
+- Arrays repeat the key (`tags=a&tags=b`). `undefined` keys (except `type.withDefault` keys, which output their default) and empty arrays are not output
+- Keys with `type.withDefault` always appear in the return type
 
 ```ts
 import { defineRoutes, type } from 'ruroute'
@@ -256,6 +264,29 @@ routes['/search']({ query: { q: 'url', sort: 'new' } })
 
 routes['/posts']()
 // => '/posts'
+```
+
+```ts
+import { defineRoutes, type } from 'ruroute'
+
+const routes = defineRoutes({
+  routes: {
+    '/users': type.route({
+      get: {
+        query: {
+          page: type.withDefault(type.number, 1),
+          sort: type.withDefault(type.literal(['name', 'date']), 'name'),
+        },
+      },
+    }),
+  },
+})
+
+routes['/users']()
+// => '/users?page=1&sort=name'
+
+routes['/users']({ query: { page: 3 } })
+// => '/users?page=3&sort=name'
 ```
 
 > [!TIP]
@@ -309,11 +340,13 @@ routes['/faq']()
 | `type.custom<T>()` | `T` | ✅ | ✅ | ✅ |
 | `type.array(T)` | `readonly T[]` | ✅¹ | ✅ | – |
 | `type.optional(T)` | `T \| undefined` (the key can be omitted) | ✅² | ✅ | ✅ |
+| `type.withDefault(T, value)` | `T \| undefined` (the key can be omitted, and `value` is used) | – | ✅ | – |
 
 - ¹ In params, only for variadic path params (`[...x]` / `[[...x]]`). `T` must be a subtype of `string | number`
 - ² In params, only as `type.optional(type.array(...))` for `[[...x]]`
 - `type.custom<T>()` lets you use branded types or existing union types as they are. `T` must be a subtype of `string | number` for params / hash, and of `string | number | boolean` for query
-- Values are not validated at runtime. `type.*` are markers for types only, and at runtime they are all the same empty object
+- `type.withDefault` cannot be combined with `type.optional`, since the key can already be omitted. `value` must match `T`
+- Values are not validated at runtime. `type.*` are markers for types only, and at runtime they are all the same empty object, except `type.withDefault`, which holds its default value
 
 ```ts
 import { defineRoutes, type } from 'ruroute'
@@ -493,34 +526,9 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | query | Built with `URLSearchParams`, with keys sorted and spaces as `%20`. `undefined` keys and empty arrays are not output. Arrays repeat the key. No `?` when empty |
 | hash | `#` + `encodeURIComponent(String(value))`. Not added for `undefined` or an empty string |
 
-## 🚫 Unsupported
-
-- Optional path params (`[id?]`)
-- Methods other than `get` / `post` / `put` / `patch` / `delete` / `head` / `options` (such as `trace`)
-- A `mock` method for tests
-- URL parsing and runtime value validation
-- `?` in route keys (define query parameters in `query`)
-- IPv6 literal hosts in keys (`http://[::1]/…`). They work in baseUrl
-
-If you need a `mock` method for tests, [routopia](https://github.com/yKicchan/routopia) is a better fit.
-
 ## 📊 Benchmark
 
-Compared with [routopia](https://github.com/yKicchan/routopia) 1.2.4 (measured on 2026-12-05). See [docs/benchmark.md](./docs/benchmark.md) (in Japanese) for the method and details.
-
-| Case | ruroute / routopia |
-|---|---:|
-| No parameters | 9.13x |
-| Path params + hash | 9.05x |
-| Query (with arrays) | 2.65x |
-| params + query + hash | 2.79x |
-| Absolute URL keys | 9.97x |
-| Route definition (100 routes) | 4.06x |
-
-| Bundle (define 3 routes and call them 4 times) | minified | gzip | brotli |
-|---|---:|---:|---:|
-| ruroute | 1,222 B | 739 B | 659 B |
-| routopia | 2,140 B | 889 B | 794 B |
+See [docs/benchmark.md](./docs/benchmark.md) (in Japanese).
 
 ## 📝 License
 
