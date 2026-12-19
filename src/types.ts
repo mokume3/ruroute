@@ -20,7 +20,6 @@ export type Infer<S> = S extends Schema<infer T> ? T : never
 /** The marker returned by type.empty. */
 export interface Empty {
   readonly kind: 'empty'
-  readonly query?: undefined
 }
 
 export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options'
@@ -43,10 +42,17 @@ type ParamsDef = Record<string, Schema<ParamValue> | (Schema<readonly ParamValue
 type QueryDef = Record<string, QuerySchema>
 type HashDef = Schema<ParamValue | undefined> & WithoutDefault
 
-export interface MethodDef {
+interface MethodDef {
   readonly params?: ParamsDef
   readonly query?: QueryDef
   readonly hash?: HashDef
+}
+
+/** A MethodDef or Empty, read only for its query. */
+export interface QueryHolder {
+  // Empty は query を持たないので、kind を共通のプロパティにして弱い型の検査を通す
+  readonly kind?: Empty['kind']
+  readonly query?: QueryDef
 }
 
 export type MethodsDef = { readonly [M in Method]?: MethodDef | Empty }
