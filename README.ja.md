@@ -532,7 +532,7 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 
 ## 📊 Benchmark
 
-[routopia](https://github.com/yKicchan/routopia) 1.2.4 との比較(2026-12-05 計測)。計測方法と詳細は [docs/benchmark.md](./docs/benchmark.md) を参照。
+[routopia](https://github.com/yKicchan/routopia) 1.2.4 との比較(速度は 2026-12-05、バンドルサイズは 2026-12-20 に計測)。計測方法と詳細は [docs/benchmark.md](./docs/benchmark.md) を参照。
 
 | ケース | ruroute / routopia |
 |---|---:|
@@ -545,8 +545,8 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 
 | バンドル(3ルートを定義して4回呼び出す) | minified | gzip | brotli |
 |---|---:|---:|---:|
-| ruroute | 1,222 B | 739 B | 659 B |
-| routopia | 2,140 B | 889 B | 794 B |
+| ruroute | 1,836 B | 984 B | 892 B |
+| routopia | 2,108 B | 881 B | 782 B |
 
 ## 📝 License
 
