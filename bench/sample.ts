@@ -76,3 +76,28 @@ const routes3 = defineRoutes({
 })
 
 export const aaaa3 = routes3['/users']({ q: { page: 1, aaa: '2' } })
+
+const routes4 = defineRoutes({
+  routes: {
+    /** ユーザーURL */
+    '/users': type.route({
+      get: {
+        query: {
+          /** ページ */
+          page: type.withDefault(type.number, 1),
+          /** ソート */
+          sort: type.withDefault(type.literal(['name', 'date']), 'name'),
+        },
+      },
+    }),
+  },
+})
+
+const routes4Users = routes4['/users']()
+// => '/users?page=1&sort=name'
+
+const routes4UsersWithPage = routes4['/users']({ q: { page: 3 } })
+// => '/users?page=3&sort=name'
+
+console.log(routes4Users)
+console.log(routes4UsersWithPage)
