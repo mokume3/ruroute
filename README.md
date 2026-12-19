@@ -1,9 +1,7 @@
-Language: [🇺🇸](./README.md) [🇯🇵](./README.ja.md)
+Language: [English](./README.md) | [Japanese](./README.ja.md)
 
 [![GitHub Release](https://img.shields.io/github/v/release/mokume3/ruroute)](https://github.com/mokume3/ruroute/releases)
 [![license](https://img.shields.io/github/license/mokume3/ruroute)](https://github.com/mokume3/ruroute/blob/main/LICENSE)
-[![minzip](https://badgen.net/bundlephobia/minzip/ruroute)](https://bundlephobia.com/package/ruroute)
-[![dependencies](https://badgen.net/bundlephobia/dependency-count/ruroute)](https://bundlephobia.com/package/ruroute)
 [![CI](https://github.com/mokume3/ruroute/actions/workflows/ci.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/ci.yml)
 [![Publish](https://github.com/mokume3/ruroute/actions/workflows/publish.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/publish.yml)
 [![Deploy](https://github.com/mokume3/ruroute/actions/workflows/deploy.yml/badge.svg)](https://github.com/mokume3/ruroute/actions/workflows/deploy.yml)
@@ -38,11 +36,19 @@ import { defineRoutes, type } from 'ruroute'
 export const routes = defineRoutes({
   routes: {
     '/users': type.route({
-      get: { query: { page: type.optional(type.number) } },
+      get: {
+        query: {
+          page: type.optional(type.number)
+        }
+      },
       post: type.empty,
     }),
     '/users/[id]': type.route({
-      get: { params: { id: type.number } },
+      get: {
+        params: {
+          id: type.number
+        }
+      },
     }),
   },
 })
