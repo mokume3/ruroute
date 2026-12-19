@@ -38,16 +38,16 @@ export const routes = defineRoutes({
     '/users': type.route({
       get: {
         query: {
-          page: type.optional(type.number)
-        }
+          page: type.optional(type.number),
+        },
       },
       post: type.empty,
     }),
     '/users/[id]': type.route({
       get: {
         params: {
-          id: type.number
-        }
+          id: type.number,
+        },
       },
     }),
   },
