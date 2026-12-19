@@ -519,35 +519,9 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | query | `URLSearchParams` で組み立ててキーを並べ替え、空白は `%20` にする。`undefined` のキーと空配列は出力しない。配列は同じキーを繰り返す。何もなければ `?` を付けない |
 | hash | `#` + `encodeURIComponent(String(値))`。`undefined` と空文字のときは付けない |
 
-## 🚫 Unsupported
-
-- 省略できるパスパラメータ(`[id?]`)
-- `get` / `post` / `put` / `patch` / `delete` / `head` / `options` 以外のメソッド(`trace` など)
-- テスト用の `mock` メソッド
-- URL のパースと、実行時の値の検証
-- キーに `?` を含めること(クエリは `query` に定義する)
-- キーに IPv6 リテラルのホストを書くこと(`http://[::1]/…`)。baseUrl に書けば動く
-
-テスト用の `mock` が必要なら、[routopia](https://github.com/yKicchan/routopia) の方が合っている。
-
 ## 📊 Benchmark
 
-[routopia](https://github.com/yKicchan/routopia) 1.2.4 との比較(速度は 2026-12-19、バンドルサイズは 2026-12-20 に計測)。計測方法と詳細は [docs/benchmark.md](./docs/benchmark.md) を参照。
-
-| ケース | ruroute / routopia |
-|---|---:|
-| パラメータなし | 7.69x |
-| パスパラメータ + hash | 7.35x |
-| 可変長パラメータ | 6.69x |
-| クエリ(配列を含む) | 2.45x |
-| params + query + hash | 2.53x |
-| 絶対 URL のキー | 8.95x |
-| ルート定義(100 ルート) | 4.06x |
-
-| バンドル(3ルートを定義して4回呼び出す) | minified | gzip | brotli |
-|---|---:|---:|---:|
-| ruroute | 1,836 B | 984 B | 892 B |
-| routopia | 2,108 B | 881 B | 782 B |
+[docs/benchmark.md](./docs/benchmark.md) を参照。
 
 ## 📝 License
 

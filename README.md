@@ -520,35 +520,9 @@ type Url = RouteUrl<typeof routes, '/users/[id]', 'get'>
 | query | Built with `URLSearchParams`, with keys sorted and spaces as `%20`. `undefined` keys and empty arrays are not output. Arrays repeat the key. No `?` when empty |
 | hash | `#` + `encodeURIComponent(String(value))`. Not added for `undefined` or an empty string |
 
-## 🚫 Unsupported
-
-- Optional path params (`[id?]`)
-- Methods other than `get` / `post` / `put` / `patch` / `delete` / `head` / `options` (such as `trace`)
-- A `mock` method for tests
-- URL parsing and runtime value validation
-- `?` in route keys (define query parameters in `query`)
-- IPv6 literal hosts in keys (`http://[::1]/…`). They work in baseUrl
-
-If you need a `mock` method for tests, [routopia](https://github.com/yKicchan/routopia) is a better fit.
-
 ## 📊 Benchmark
 
-Compared with [routopia](https://github.com/yKicchan/routopia) 1.2.4 (speed measured on 2026-12-19, bundle size on 2026-12-20). See [docs/benchmark.md](./docs/benchmark.md) (in Japanese) for the method and details.
-
-| Case | ruroute / routopia |
-|---|---:|
-| No parameters | 7.69x |
-| Path params + hash | 7.35x |
-| Variadic params | 6.69x |
-| Query (with arrays) | 2.45x |
-| params + query + hash | 2.53x |
-| Absolute URL keys | 8.95x |
-| Route definition (100 routes) | 4.06x |
-
-| Bundle (define 3 routes and call them 4 times) | minified | gzip | brotli |
-|---|---:|---:|---:|
-| ruroute | 1,836 B | 984 B | 892 B |
-| routopia | 2,108 B | 881 B | 782 B |
+See [docs/benchmark.md](./docs/benchmark.md) (in Japanese).
 
 ## 📝 License
 
