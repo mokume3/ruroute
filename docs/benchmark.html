@@ -147,7 +147,7 @@
 <body>
 <main>
   <h1>ruroute と routopia の比較</h1>
-  <p class="meta">計測日: 2026-12-19 / Node v26.15.1 / Darwin arm64 / routopia 1.2.4 / TypeScript 7.1.2 / vitest 5.1.2 / tsdown 0.23.10。詳しい説明は <code>docs/benchmark.md</code>。</p>
+  <p class="meta">計測日: 2026-12-19 / Node v26.15.1 / Darwin arm64 / routopia 1.2.4 / TypeScript 7.1.2 / vitest 5.1.2 / tsdown 0.23.10(バンドルサイズは 2026-12-20 に tsdown 0.23.11 で計測)。詳しい説明は <code>docs/benchmark.md</code>。</p>
 
   <div class="tiles">
     <div class="tile">
@@ -157,8 +157,8 @@
     </div>
     <div class="tile">
       <div class="label">利用例のバンドル(gzip)</div>
-      <div class="value">988 B</div>
-      <div class="sub">routopia は 889 B</div>
+      <div class="value">984 B</div>
+      <div class="sub">routopia は 881 B</div>
     </div>
     <div class="tile">
       <div class="label">型チェック時間(負荷用コード)</div>
@@ -202,7 +202,7 @@
       <summary>表で見る</summary>
       <div class="table-wrap"><table id="size-table"></table></div>
     </details>
-    <p class="note"><code>6fe317e</code> からの変化: クエリのデフォルト値の追加で、all exports が +410 / +164 / +156 B、usage が +406 / +171 / +144 B(minified / gzip / brotli)。usage は 3 ルートのうち 1 つのクエリに <code>type.withDefault</code> を使っている。<code>pnpm size</code> の上限は 1,500 B から 1,850 B に上げた。usage は minified では routopia より小さいが、gzip / brotli は routopia より大きくなった。all exports は minified も routopia より大きい。</p>
+    <p class="note"><code>6fe317e</code> からの変化: クエリのデフォルト値の追加で、all exports が +410 / +163 / +150 B、usage が +406 / +170 / +155 B(minified / gzip / brotli)。usage は 3 ルートのうち 1 つのクエリに <code>type.withDefault</code> を使っている。<code>pnpm size</code> の上限は 1,500 B から 1,850 B に上げた。usage は minified では routopia より小さいが、gzip / brotli は routopia より大きくなった。all exports は minified も routopia より大きい。</p>
     <p class="note">unminified は minify せずにバンドルしたサイズ(gzip / brotli は minified から計算)。ruroute の配布物は minify しておらず JSDoc コメントも残るため大きく出る。routopia の配布物はもともと minify 済みで、unminified の値はそれを整形し直したもの。利用者側で minify すれば minified の列になるので、unminified どうしの比較は参考値。</p>
   </section>
 
@@ -220,7 +220,7 @@
   <section class="card" aria-labelledby="misc-title">
     <h2 id="misc-title">ツリーシェイキングと機能差</h2>
     <ul>
-      <li><code>pnpm check:treeshake</code>: <code>type.empty</code> / <code>type.route</code> / <code>type.number</code> だけを使ったとき、未使用の <code>type.*</code> (<code>type.withDefault</code> を含む)の名前がバンドルに残らないことを検証する。ルート定義を export して使わなかった場合に、定義ごと消えることも検証する。今回の出力は <code>tree-shaking OK (一部の type.* だけを使う: 1686 B, 使わないルート定義: 38 B minified)</code>。<code>6fe317e</code> では 1317 B で、<code>type.withDefault</code> を使わなくても、デフォルト値を集めて補う処理の分(369 B)が残る。</li>
+      <li><code>pnpm check:treeshake</code>: <code>type.empty</code> / <code>type.route</code> / <code>type.number</code> だけを使ったとき、未使用の <code>type.*</code> (<code>type.withDefault</code> を含む)の名前がバンドルに残らないことを検証する。ルート定義を export して使わなかった場合に、定義ごと消えることも検証する。今回の出力は <code>tree-shaking OK (一部の type.* だけを使う: 1614 B, 使わないルート定義: 38 B minified)</code>。<code>6fe317e</code> では 1245 B で、<code>type.withDefault</code> を使わなくても、デフォルト値を集めて補う処理の分(369 B)が残る。</li>
       <li>両者とも可変長パラメータ(<code>[...slug]</code> / <code>[[...slug]]</code>)に対応している。</li>
       <li>ruroute は <code>type.withDefault</code> でクエリのデフォルト値を定義できる。</li>
       <li>両者ともクエリのキーをソートしてから組み立てる。</li>
@@ -256,8 +256,8 @@
     { name: 'クエリ 10 キー(変換が要らない値)', before: 1748837, after: 1793981 },
   ]
   const SIZE = [
-    { name: 'all exports', ruroute: { unminified: 5319, minified: 1982, gzip: 1066, brotli: 951 }, routopia: { unminified: 2398, minified: 1894, gzip: 791, brotli: 707 } },
-    { name: 'usage', ruroute: { unminified: 4587, minified: 1845, gzip: 988, brotli: 892 }, routopia: { unminified: 2782, minified: 2140, gzip: 889, brotli: 794 } },
+    { name: 'all exports', ruroute: { unminified: 5319, minified: 1971, gzip: 1055, brotli: 941 }, routopia: { unminified: 2398, minified: 1865, gzip: 787, brotli: 697 } },
+    { name: 'usage', ruroute: { unminified: 4587, minified: 1836, gzip: 984, brotli: 892 }, routopia: { unminified: 2782, minified: 2108, gzip: 881, brotli: 782 } },
   ]
   const TSC = [
     { name: '284872b(推論なし)', inst: 84070, time: '0.041 s', memory: '38 MB' },
