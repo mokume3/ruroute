@@ -1,9 +1,7 @@
 import { compileUrl, type UrlBuilder } from './compile-url'
-import type { Method, ParamValue, Query, RouteDef, Routes, RoutesConfig } from './types'
+import type { Method, ParamValue, Params, Query, RouteDef, Routes, RoutesConfig } from './types'
 import { applyQueryDefaults } from './utils/apply-query-defaults'
 import { collectQueryDefaults } from './utils/collect-query-defaults'
-
-type Params = Record<string, ParamValue | readonly ParamValue[]>
 
 interface CallArgs {
   params?: Params
@@ -17,8 +15,10 @@ interface CallArgs {
   h?: ParamValue
 }
 
-type UrlFn = (args?: CallArgs) => string
-type RouteFn = UrlFn & { [M in Method]?: UrlFn }
+interface UrlFn {
+  (args?: CallArgs): string
+}
+interface RouteFn extends UrlFn, Partial<Record<Method, UrlFn>> {}
 
 const createUrlFn = (url: UrlBuilder, queryDefaults: Query | undefined): RouteFn =>
   queryDefaults === undefined

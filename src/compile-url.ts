@@ -1,10 +1,8 @@
-import type { ParamValue, Query } from './types'
+import type { ParamValue, Params, Query } from './types'
 
-export type UrlBuilder = (
-  params?: Record<string, ParamValue | readonly ParamValue[]>,
-  query?: Query,
-  hash?: ParamValue,
-) => string
+export interface UrlBuilder {
+  (params?: Params, query?: Query, hash?: ParamValue): string
+}
 
 const PARAM = /\/\[\[?\.\.\.([^\]]+)\]\]?|\[([^\]]+)\]/
 /** Matches any character that encodeURIComponent would change. */

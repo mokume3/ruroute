@@ -7,7 +7,13 @@ export type Scalar = string | number | boolean
 /** A value allowed in query parameters. */
 type QueryValue = Scalar | readonly Scalar[] | undefined
 /** A query object passed at call time or collected as defaults. */
-export type Query = Record<string, QueryValue>
+export interface Query {
+  [key: string]: QueryValue
+}
+/** Path parameters passed at call time. */
+export interface Params {
+  [name: string]: ParamValue | readonly ParamValue[]
+}
 
 /** A marker returned by type.*. T is a phantom type with no runtime representation. */
 export interface Schema<T = unknown> {
