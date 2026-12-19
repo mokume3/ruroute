@@ -533,15 +533,16 @@ If you need a `mock` method for tests, [routopia](https://github.com/yKicchan/ro
 
 ## 📊 Benchmark
 
-Compared with [routopia](https://github.com/yKicchan/routopia) 1.2.4 (speed measured on 2026-12-05, bundle size on 2026-12-20). See [docs/benchmark.md](./docs/benchmark.md) (in Japanese) for the method and details.
+Compared with [routopia](https://github.com/yKicchan/routopia) 1.2.4 (speed measured on 2026-12-19, bundle size on 2026-12-20). See [docs/benchmark.md](./docs/benchmark.md) (in Japanese) for the method and details.
 
 | Case | ruroute / routopia |
 |---|---:|
-| No parameters | 9.13x |
-| Path params + hash | 9.05x |
-| Query (with arrays) | 2.65x |
-| params + query + hash | 2.79x |
-| Absolute URL keys | 9.97x |
+| No parameters | 7.69x |
+| Path params + hash | 7.35x |
+| Variadic params | 6.69x |
+| Query (with arrays) | 2.45x |
+| params + query + hash | 2.53x |
+| Absolute URL keys | 8.95x |
 | Route definition (100 routes) | 4.06x |
 
 | Bundle (define 3 routes and call them 4 times) | minified | gzip | brotli |
