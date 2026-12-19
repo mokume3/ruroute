@@ -5,7 +5,7 @@ export type ParamValue = string | number
 /** A scalar value allowed in query parameters. */
 export type Scalar = string | number | boolean
 /** A value allowed in query parameters. */
-export type QueryValue = Scalar | readonly Scalar[] | undefined
+type QueryValue = Scalar | readonly Scalar[] | undefined
 /** A query object passed at call time or collected as defaults. */
 export type Query = Record<string, QueryValue>
 

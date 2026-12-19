@@ -1,8 +1,8 @@
-import type { ParamValue, QueryValue } from './types'
+import type { ParamValue, Query } from './types'
 
-type UrlBuilder = (
+export type UrlBuilder = (
   params?: Record<string, ParamValue | readonly ParamValue[]>,
-  query?: Record<string, QueryValue>,
+  query?: Query,
   hash?: ParamValue,
 ) => string
 
@@ -51,7 +51,7 @@ export function compileUrl(baseUrl: string | undefined, path: string): UrlBuilde
   }
 }
 
-function stringifyQuery(query: Record<string, QueryValue> | undefined) {
+function stringifyQuery(query: Query | undefined) {
   if (query == null) return ''
   let search: URLSearchParams | undefined
   let needsSort = false

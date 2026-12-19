@@ -1,4 +1,4 @@
-import { compileUrl } from './compile-url'
+import { compileUrl, type UrlBuilder } from './compile-url'
 import type { Method, ParamValue, Query, RouteDef, Routes, RoutesConfig } from './types'
 import { applyQueryDefaults } from './utils/apply-query-defaults'
 import { collectQueryDefaults } from './utils/collect-query-defaults'
@@ -19,7 +19,6 @@ interface CallArgs {
 
 type UrlFn = (args?: CallArgs) => string
 type RouteFn = UrlFn & { [M in Method]?: UrlFn }
-type UrlBuilder = ReturnType<typeof compileUrl>
 
 const createUrlFn = (url: UrlBuilder, queryDefaults: Query | undefined): RouteFn =>
   queryDefaults === undefined
